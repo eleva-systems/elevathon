@@ -1,0 +1,17 @@
+# Configuração de ferramentas de desenvolvimento.
+# Dependências ficam em requirements.txt e requirements-dev.txt.
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.pytest.ini_options]
+python_files = ["test_*.py"]
+addopts = "-ra"
+# Ao criar o projeto Django, defina o módulo de settings para o pytest-django, por exemplo:
+# DJANGO_SETTINGS_MODULE = "config.settings"
