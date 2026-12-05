@@ -167,6 +167,14 @@ O uso de Mixins para permissões é **opcional** e deve ser avaliado caso a caso
 - Não reorganize, crie ou exclua arquivos em `doc/` sem solicitação explícita.
 - Não altere o `README.md` sem solicitação explícita.
 
+### Skills e customizações
+
+- Skills compartilhadas ficam em `.agents/skills/<nome>/SKILL.md` e são descobertas pelo OpenCode e pelo Antigravity.
+- O Claude Code lê `.claude/skills/`; mantenha `.claude/skills` como link simbólico para `../.agents/skills` para evitar duplicação.
+- Skills descrevem procedimentos carregados sob demanda; regras permanentes continuam neste arquivo.
+- Skills de terceiros devem manter o crédito e a licença original.
+- Não crie skills para duplicar instruções que já estão neste arquivo.
+
 ## 13. Atualização contínua deste arquivo (obrigatória)
 
 Atualize o `AGENTS.md` na **mesma tarefa** sempre que uma alteração:
