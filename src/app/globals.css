@@ -1,0 +1,69 @@
+@import "leaflet/dist/leaflet.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    background-color: #f8fafc;
+    color: #0f172a;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+/* Custom Leaflet polish */
+.leaflet-container {
+  font-family: inherit;
+  background-color: #eef6f9;
+  z-index: 1;
+}
+
+.leaflet-tooltip {
+  background: #0f172a;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+}
+
+.leaflet-tooltip-top:before {
+  border-top-color: #0f172a;
+}
+
+.leaflet-control-zoom a {
+  color: #0b4f6c !important;
+  border-color: #e2e8f0 !important;
+}
+
+.civic-card {
+  @apply bg-white border border-slate-200 rounded-xl shadow-[0_1px_2px_rgba(15,23,42,0.04)];
+}
+
+.civic-input {
+  @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B4F6C] focus:outline-none focus:ring-2 focus:ring-[#01BAEF]/25 transition;
+}
+
+.civic-label {
+  @apply block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1.5;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+  .civic-card {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}

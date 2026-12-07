@@ -184,3 +184,10 @@ cython_debug/
 #.idea/
 
 # End of https://www.toptal.com/developers/gitignore/api/django
+# AguaClara CM (Next.js + Prisma)
+node_modules/
+.next/
+prisma/dev.db
+prisma/dev.db-journal
+.env.local
+

@@ -1,0 +1,157 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(cuid())
+  name         String
+  email        String        @unique
+  passwordHash String
+  role         String        @default("OPERADOR_CRUD") // TI_ADMIN | OPERADOR_CRUD
+  active       Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  analyses     LabAnalysis[]
+  moderations  Complaint[]
+  auditLogs    AuditLog[]
+}
+
+model Municipality {
+  id                           String            @id @default(cuid())
+  name                         String            @unique
+  slug                         String            @unique
+  ibgeCode                     String            @unique
+  lat                          Float
+  lng                          Float
+  population                   Int
+  isProvisional                Boolean           @default(false)
+  provisionalNote              String?
+  censo2022RedeGeralPct        Float
+  censo2022FossaSepticaPct     Float
+  censo2022PrecariaPct         Float
+  sinisa2024AtendimentoRedePct Float
+  sinisa2024EsgotoTratadoPct   Float
+  updatedAt                    DateTime          @updatedAt
+  monitoringPoints             MonitoringPoint[]
+  complaints                   Complaint[]
+}
+
+model ParameterType {
+  id            String             @id @default(cuid())
+  code          String             @unique
+  name          String
+  unit          String
+  category      String             @default("Físico-Químico")
+  minAcceptable Float?
+  maxAcceptable Float?
+  warningMin    Float?
+  warningMax    Float?
+  criticalRule  String             @default("MAX_LIMIT") // MAX_LIMIT | MIN_LIMIT | RANGE | INFO
+  referenceNorm String?
+  description   String?
+  isActive      Boolean            @default(true)
+  displayOrder  Int                @default(10)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  values        LabAnalysisValue[]
+}
+
+model MonitoringPoint {
+  id             String        @id @default(cuid())
+  code           String        @unique
+  name           String
+  riverStretch   String
+  municipalityId String
+  municipality   Municipality  @relation(fields: [municipalityId], references: [id])
+  lat            Float
+  lng            Float
+  source         String        @default("IGARN") // IGARN | IDEMA | CBH-CM
+  description    String?
+  isActive       Boolean       @default(true)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  analyses       LabAnalysis[]
+}
+
+model LabAnalysis {
+  id                String             @id @default(cuid())
+  monitoringPointId String
+  monitoringPoint   MonitoringPoint    @relation(fields: [monitoringPointId], references: [id], onDelete: Cascade)
+  collectedAt       DateTime
+  laboratory        String             @default("Laboratório IGARN/IDEMA")
+  source            String             @default("IGARN")
+  notes             String?
+  computedStatus    String             @default("CONFORME") // CONFORME | ATENCAO | CRITICO
+  createdById       String?
+  createdBy         User?              @relation(fields: [createdById], references: [id])
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  values            LabAnalysisValue[]
+}
+
+model LabAnalysisValue {
+  id              String        @id @default(cuid())
+  analysisId      String
+  analysis        LabAnalysis   @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  parameterTypeId String
+  parameterType   ParameterType @relation(fields: [parameterTypeId], references: [id])
+  value           Float
+  displayValue    String?
+  status          String        @default("CONFORME") // CONFORME | ATENCAO | CRITICO
+
+  @@unique([analysisId, parameterTypeId])
+}
+
+model Complaint {
+  id                 String                   @id @default(cuid())
+  protocol           String                   @unique
+  reporterName       String
+  reporterCpf        String
+  reporterPhone      String
+  category           String
+  description        String
+  photoUrl           String?
+  municipalityId     String
+  municipality       Municipality             @relation(fields: [municipalityId], references: [id])
+  lat                Float
+  lng                Float
+  locationNote       String?
+  status             String                   @default("RECEBIDA") // RECEBIDA | EM_ANALISE | VALIDADA | DESCONTO_LIBERADO | INDEFERIDA
+  technicalOpinion   String?
+  discountCode       String?
+  discountAmountBRL  Float?
+  discountReleasedAt DateTime?
+  moderatedById      String?
+  moderatedBy        User?                    @relation(fields: [moderatedById], references: [id])
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+  history            ComplaintStatusHistory[]
+}
+
+model ComplaintStatusHistory {
+  id            String    @id @default(cuid())
+  complaintId   String
+  complaint     Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  status        String
+  note          String
+  changedByName String    @default("Sistema")
+  createdAt     DateTime  @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  userEmail String
+  userRole  String
+  action    String
+  entity    String
+  entityId  String?
+  details   String?
+  createdAt DateTime @default(now())
+}
