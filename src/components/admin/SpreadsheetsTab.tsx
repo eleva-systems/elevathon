@@ -221,10 +221,10 @@ export function SpreadsheetsTab({
       Longitude: c.lng,
       Descricao: c.description,
       Parecer_Tecnico: c.technicalOpinion || "",
-      Cupom_Desconto: c.discountCode || "",
-      Credito_BRL: c.discountAmountBRL ?? "",
+      Providencia_Oficial: c.actionTaken || "",
+      Pontos_Comunitarios: c.communityPoints,
     }));
-    downloadFile(rows, "relatorio_consolidado_denuncias_cbh_cm", format);
+    downloadFile(rows, "relatorio_consolidado_relatos_anonimos_cbh_cm", format);
   };
 
   return (

@@ -11,17 +11,17 @@ import {
   CheckCircle2,
   Copy,
   ShieldCheck,
-  Award,
+  Users,
   AlertCircle,
   Loader2,
   Trash2,
+  KeyRound,
 } from "lucide-react";
 import { APP_CONFIG } from "@/config/app";
 import type {
   MunicipalityDTO,
   PublicComplaintTrackingDTO,
 } from "@/services/dataRepository/types";
-import { formatCpf, formatPhone, isValidCpf } from "@/lib/utils";
 import { isPointWithinBasin } from "@/data/basinGeo";
 
 const MiniPickerMap = dynamic(() => import("@/components/map/MiniPickerMap"), {
@@ -41,9 +41,6 @@ export function ComplaintFormClient({ municipalities }: ComplaintFormClientProps
   const defaultMun =
     municipalities.find((m) => m.slug === "ceara-mirim") || municipalities[0];
 
-  const [reporterName, setReporterName] = useState("");
-  const [reporterCpf, setReporterCpf] = useState("");
-  const [reporterPhone, setReporterPhone] = useState("");
   const [category, setCategory] = useState<string>(APP_CONFIG.complaintCategories[0]);
   const [municipalityId, setMunicipalityId] = useState(defaultMun?.id || "");
   const [description, setDescription] = useState("");
@@ -79,13 +76,13 @@ export function ComplaintFormClient({ municipalities }: ComplaintFormClientProps
         const gLng = Number(pos.coords.longitude.toFixed(5));
         if (!isPointWithinBasin(gLat, gLng)) {
           setGpsStatus(
-            `GPS detectou (${gLat}, ${gLng}), fora dos limites da Bacia do Rio Ceará-Mirim. Selecione o ponto clicando no minimapa.`
+            `GPS detectou (${gLat}, ${gLng}), fora dos limites da Bacia do Rio Ceará-Mirim. Clique no minimapa para marcar o local.`
           );
           return;
         }
         setLat(gLat);
         setLng(gLng);
-        setGpsStatus("Localização GPS capturada com sucesso dentro da bacia!");
+        setGpsStatus("Localização capturada dentro da bacia!");
       },
       () => {
         setGpsStatus(
@@ -96,6 +93,10 @@ export function ComplaintFormClient({ municipalities }: ComplaintFormClientProps
     );
   };
 
+  /**
+   * Re-desenha a imagem via Canvas no navegador para remover automaticamente
+   * todos os metadados EXIF (modelo do celular, autor, carimbos ocultos).
+   */
   const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -135,10 +136,6 @@ export function ComplaintFormClient({ municipalities }: ComplaintFormClientProps
     e.preventDefault();
     setError(null);
 
-    if (!isValidCpf(reporterCpf)) {
-      setError("CPF inválido. Verifique os 11 dígitos informados.");
-      return;
-    }
     if (lat === null || lng === null) {
       setError("Marque o local da ocorrência no minimapa ou via GPS.");
       return;
@@ -150,9 +147,6 @@ export function ComplaintFormClient({ municipalities }: ComplaintFormClientProps
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          reporterName,
-          reporterCpf,
-          reporterPhone,
           category,
           description,
           photoUrl,
@@ -164,7 +158,7 @@ export function ComplaintFormClient({ municipalities }: ComplaintFormClientProps
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Erro ao registrar denúncia.");
+        setError(data.error || "Erro ao registrar relato.");
         return;
       }
       setCreated(data.tracking);
@@ -184,44 +178,57 @@ export function ComplaintFormClient({ municipalities }: ComplaintFormClientProps
           </div>
           <div className="space-y-1.5">
             <h1 className="text-2xl font-extrabold text-slate-900">
-              Denúncia Registrada com Sucesso!
+              Relato Anônimo Registrado!
             </h1>
             <p className="text-sm text-slate-600">
-              Guarde o número de protocolo abaixo para acompanhar a análise técnica e a
-              liberação do seu crédito ambiental.
+              Nenhum dado pessoal seu foi salvo. Guarde o <strong>Protocolo</strong> e o{" "}
+              <strong>PIN Secreto</strong> abaixo — eles são a única forma de acompanhar a
+              providência tomada pelo CBH-CM.
             </p>
           </div>
 
-          <div className="rounded-xl bg-[#EEF7FA] border border-[#AAD6E5] p-5 space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#0B4F6C]">
-              Número do Protocolo
-            </p>
-            <p className="text-3xl font-mono font-extrabold text-[#0B4F6C] tracking-wider">
-              {created.protocol}
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                navigator.clipboard?.writeText(created.protocol);
-                setCopied(true);
-                setTimeout(() => setCopied(false), 2000);
-              }}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B4F6C] hover:underline"
-            >
-              <Copy className="w-3.5 h-3.5" />
-              {copied ? "Protocolo copiado!" : "Copiar protocolo"}
-            </button>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="rounded-xl bg-[#EEF7FA] border border-[#AAD6E5] p-4 space-y-1">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#0B4F6C]">
+                Protocolo
+              </p>
+              <p className="text-2xl font-mono font-extrabold text-[#0B4F6C]">
+                {created.protocol}
+              </p>
+            </div>
+            <div className="rounded-xl bg-amber-50 border border-amber-300 p-4 space-y-1">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-800 flex items-center justify-center gap-1">
+                <KeyRound className="w-3.5 h-3.5" />
+                PIN Secreto (Anote!)
+              </p>
+              <p className="text-2xl font-mono font-extrabold text-amber-900 tracking-widest">
+                {created.accessPin || "****"}
+              </p>
+            </div>
           </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              navigator.clipboard?.writeText(
+                `Protocolo: ${created.protocol} | PIN Secreto: ${created.accessPin}`
+              );
+              setCopied(true);
+              setTimeout(() => setCopied(false), 2000);
+            }}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B4F6C] hover:underline"
+          >
+            <Copy className="w-3.5 h-3.5" />
+            {copied ? "Protocolo e PIN copiados!" : "Copiar protocolo + PIN"}
+          </button>
 
           <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-left flex items-start gap-3">
-            <Award className="w-6 h-6 text-emerald-600 shrink-0 mt-0.5" />
+            <Users className="w-6 h-6 text-emerald-700 shrink-0 mt-0.5" />
             <div className="text-xs text-emerald-950 space-y-1">
-              <p className="font-bold text-sm">{APP_CONFIG.incentiveProgram.title}</p>
-              <p>{APP_CONFIG.incentiveProgram.description}</p>
-              <p className="font-semibold text-emerald-800">
-                {APP_CONFIG.incentiveProgram.defaultDiscountLabel} (
-                {APP_CONFIG.incentiveProgram.partner}).
+              <p className="font-bold text-sm">
+                {APP_CONFIG.anonymousProgram.communityGoalTitle}
               </p>
+              <p>{APP_CONFIG.anonymousProgram.communityGoalDescription}</p>
             </div>
           </div>
 
@@ -248,29 +255,33 @@ export function ComplaintFormClient({ municipalities }: ComplaintFormClientProps
     <div className="max-w-3xl mx-auto px-4 py-6 sm:py-8 space-y-6">
       {/* Header */}
       <div className="space-y-2">
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF7FA] border border-[#AAD6E5] px-3 py-1 text-xs font-semibold text-[#0B4F6C]">
-          <Megaphone className="w-3.5 h-3.5" />
-          Canal Público de Denúncias Ambientais • Sem Login
+        <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-800">
+          <ShieldCheck className="w-3.5 h-3.5" />
+          Canal Relato Protegido • 100% Anônimo (Sem CPF, Sem Nome, Sem Login)
         </div>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-          Denunciar Poluição ou Descarte Irregular
+          Comunicar Poluição ou Descarte Irregular
         </h1>
         <p className="text-sm text-slate-600">
-          Ajude o {APP_CONFIG.committeeName} a proteger o Rio Ceará-Mirim. Denúncias
-          validadas geram crédito simulado de desconto na conta de água.
+          Sua segurança vem em primeiro lugar. Relate ocorrências na Bacia do Rio
+          Ceará-Mirim de forma totalmente anônima para apoiar a fiscalização do{" "}
+          {APP_CONFIG.committeeShort}.
         </p>
       </div>
 
-      {/* Incentive Banner */}
-      <div className="civic-card p-4 bg-gradient-to-r from-[#EEF7FA] to-white border-[#AAD6E5] flex items-start gap-3">
-        <div className="w-10 h-10 rounded-xl bg-[#0B4F6C] text-[#01BAEF] flex items-center justify-center shrink-0">
-          <Award className="w-5 h-5" />
+      {/* Zero-PII Safety & Community Goal Banner */}
+      <div className="civic-card p-4 bg-gradient-to-r from-emerald-50/90 to-[#EEF7FA] border-emerald-200 flex items-start gap-3">
+        <div className="w-10 h-10 rounded-xl bg-emerald-700 text-white flex items-center justify-center shrink-0">
+          <ShieldCheck className="w-5 h-5" />
         </div>
-        <div className="text-xs sm:text-sm space-y-0.5">
-          <p className="font-bold text-[#0B4F6C]">{APP_CONFIG.incentiveProgram.title}</p>
-          <p className="text-slate-600">
-            {APP_CONFIG.incentiveProgram.defaultDiscountLabel} via{" "}
-            <strong>{APP_CONFIG.incentiveProgram.partner}</strong> após validação técnica.
+        <div className="text-xs sm:text-sm space-y-1">
+          <p className="font-bold text-slate-900">
+            Anonimato Garantido por Arquitetura + Metas Comunitárias
+          </p>
+          <p className="text-slate-700 text-xs leading-relaxed">
+            {APP_CONFIG.anonymousProgram.description} Relatos validados somam pontos para o{" "}
+            <strong>{APP_CONFIG.anonymousProgram.communityGoalTitle}</strong> — gerando
+            ações oficiais sem jamais expor nenhum cidadão.
           </p>
         </div>
       </div>
@@ -284,72 +295,10 @@ export function ComplaintFormClient({ municipalities }: ComplaintFormClientProps
           </div>
         )}
 
-        {/* Section 1: Citizen Data */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-            <h2 className="text-sm font-bold text-slate-900">1. Identificação do Cidadão</h2>
-            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              Dados sigilosos (LGPD)
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="sm:col-span-2">
-              <label htmlFor="reporterName" className="civic-label">
-                Nome Completo *
-              </label>
-              <input
-                id="reporterName"
-                type="text"
-                required
-                value={reporterName}
-                onChange={(e) => setReporterName(e.target.value)}
-                placeholder="Ex.: Maria Aparecida da Silva"
-                className="civic-input"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="reporterCpf" className="civic-label">
-                CPF *
-              </label>
-              <input
-                id="reporterCpf"
-                type="text"
-                inputMode="numeric"
-                required
-                value={reporterCpf}
-                onChange={(e) => setReporterCpf(formatCpf(e.target.value))}
-                placeholder="000.000.000-00"
-                className="civic-input"
-              />
-              <p className="mt-1 text-[11px] text-slate-500">
-                Usado apenas para validação do protocolo e liberação do desconto.
-              </p>
-            </div>
-
-            <div>
-              <label htmlFor="reporterPhone" className="civic-label">
-                Telefone / WhatsApp *
-              </label>
-              <input
-                id="reporterPhone"
-                type="tel"
-                required
-                value={reporterPhone}
-                onChange={(e) => setReporterPhone(formatPhone(e.target.value))}
-                placeholder="(84) 99999-9999"
-                className="civic-input"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Section 2: Occurrence Data */}
+        {/* Section 1: Occurrence Data */}
         <div className="space-y-4">
           <h2 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2">
-            2. Detalhes da Ocorrência
+            1. Detalhes da Ocorrência
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -401,14 +350,21 @@ export function ComplaintFormClient({ municipalities }: ComplaintFormClientProps
               rows={4}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Descreva o que foi observado, horário aproximado, ponto de referência e impactos visíveis na água ou margem..."
+              placeholder="Descreva o que foi observado, horário aproximado, ponto de referência e impactos visíveis na água ou margem (não escreva seus dados pessoais)..."
               className="civic-input"
             />
           </div>
 
-          {/* Photo Upload with Preview */}
+          {/* Photo Upload with Automatic EXIF Stripping */}
           <div>
-            <label className="civic-label">Foto da Ocorrência (Opcional — Recomendado)</label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="civic-label mb-0">
+                Foto da Ocorrência (Opcional — Recomendado)
+              </label>
+              <span className="text-[11px] font-medium text-emerald-700">
+                Metadados EXIF removidos automaticamente
+              </span>
+            </div>
             {photoUrl ? (
               <div className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-50">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -433,7 +389,7 @@ export function ComplaintFormClient({ municipalities }: ComplaintFormClientProps
                   Tirar foto ou selecionar da galeria
                 </span>
                 <span className="text-xs text-slate-500 mt-0.5">
-                  JPG, PNG ou WebP até 5 MB
+                  JPG, PNG ou WebP até 5 MB • Sem metadados do aparelho
                 </span>
                 <input
                   type="file"
@@ -446,12 +402,12 @@ export function ComplaintFormClient({ municipalities }: ComplaintFormClientProps
           </div>
         </div>
 
-        {/* Section 3: Geolocation */}
+        {/* Section 2: Geolocation */}
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
             <h2 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
               <MapPin className="w-4 h-4 text-[#0B4F6C]" />
-              3. Localização na Bacia do Rio Ceará-Mirim *
+              2. Localização na Bacia do Rio Ceará-Mirim *
             </h2>
             <button
               type="button"
@@ -470,7 +426,7 @@ export function ComplaintFormClient({ municipalities }: ComplaintFormClientProps
           )}
 
           <p className="text-xs text-slate-500">
-            Clique diretamente no minimapa abaixo para posicionar o marcador no local exato da
+            Clique diretamente no minimapa abaixo para posicionar o marcador no local da
             ocorrência:
           </p>
 
@@ -522,7 +478,7 @@ export function ComplaintFormClient({ municipalities }: ComplaintFormClientProps
         {/* Submit */}
         <div className="pt-2 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
           <p className="text-xs text-slate-500">
-            Seus dados pessoais não ficam públicos no mapa nem na consulta de protocolo.
+            Ao enviar, você recebe um <strong>Protocolo + PIN Secreto</strong> anônimo.
           </p>
           <button
             type="submit"
@@ -532,12 +488,12 @@ export function ComplaintFormClient({ municipalities }: ComplaintFormClientProps
             {submitting ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                Enviando denúncia...
+                Enviando relato anônimo...
               </>
             ) : (
               <>
                 <Megaphone className="w-4 h-4 text-[#01BAEF]" />
-                Enviar Denúncia e Gerar Protocolo
+                Enviar Relato Anônimo e Gerar PIN
               </>
             )}
           </button>

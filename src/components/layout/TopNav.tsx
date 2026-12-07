@@ -95,7 +95,7 @@ export function TopNav() {
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B4F6C] px-3.5 py-2 text-sm font-semibold text-white hover:bg-[#094159] shadow-sm transition-colors"
             >
               <Megaphone className="w-4 h-4 text-[#01BAEF]" />
-              Denunciar Poluição / Lixo
+              Relato Anônimo
             </Link>
 
             {user ? (
@@ -169,7 +169,7 @@ export function TopNav() {
             className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100"
           >
             <Megaphone className="w-4 h-4 text-[#0B4F6C]" />
-            Denunciar Poluição / Lixo
+            Relato Anônimo (Sem CPF)
           </Link>
           <Link
             href="/acompanhar"

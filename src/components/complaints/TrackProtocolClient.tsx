@@ -4,47 +4,54 @@ import React, { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   SearchCheck,
-  Award,
   CheckCircle2,
   Clock,
   XCircle,
-  Copy,
   AlertCircle,
   Loader2,
   ShieldCheck,
+  Users,
+  Sparkles,
+  FileCheck2,
 } from "lucide-react";
 import { APP_CONFIG, type ComplaintStatus } from "@/config/app";
-import type { PublicComplaintTrackingDTO } from "@/services/dataRepository/types";
+import type {
+  CommunityImpactSummaryDTO,
+  PublicComplaintTrackingDTO,
+} from "@/services/dataRepository/types";
 import { ComplaintStatusBadge } from "@/components/ui/Badges";
-import { formatCurrencyBRL, formatDateTimeBR } from "@/lib/utils";
+import { formatDateTimeBR } from "@/lib/utils";
 
 const PIPELINE_STEPS: { key: ComplaintStatus; label: string; desc: string }[] = [
-  { key: "RECEBIDA", label: "Recebida", desc: "Registro confirmado no sistema" },
-  { key: "EM_ANALISE", label: "Em análise", desc: "Triagem técnica e vistoria" },
-  { key: "VALIDADA", label: "Validada", desc: "Ocorrência confirmada pelo CBH-CM" },
+  { key: "RECEBIDA", label: "Recebida", desc: "Relato anônimo registrado" },
+  { key: "EM_ANALISE", label: "Em triagem", desc: "Cruzamento técnico CBH-CM" },
+  { key: "VALIDADA", label: "Validada", desc: "Confirmada pela equipe (+30 pts)" },
   {
-    key: "DESCONTO_LIBERADO",
-    label: "Desconto liberado",
-    desc: "Crédito disponível na conta de água",
+    key: "ACAO_ENCAMINHADA",
+    label: "Ação encaminhada",
+    desc: "Ofício / vistoria oficial (+50 pts)",
   },
 ];
 
 const DEMO_EXAMPLES = [
-  { label: "Desconto liberado", protocol: "CM-2026-00001", cpf4: "7735" },
-  { label: "Em análise", protocol: "CM-2026-00003", cpf4: "4705" },
-  { label: "Indeferida", protocol: "CM-2026-00008", cpf4: "8177" },
+  { label: "Ação encaminhada", protocol: "CM-2026-00001", pin: "4829" },
+  { label: "Em triagem", protocol: "CM-2026-00003", pin: "6190" },
+  { label: "Arquivada", protocol: "CM-2026-00008", pin: "8177" },
 ];
 
-export function TrackProtocolClient() {
+export function TrackProtocolClient({
+  communityImpact,
+}: {
+  communityImpact: CommunityImpactSummaryDTO;
+}) {
   const searchParams = useSearchParams();
   const [protocol, setProtocol] = useState(searchParams.get("protocol") || "");
-  const [cpfVerification, setCpfVerification] = useState("");
+  const [accessPin, setAccessPin] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<PublicComplaintTrackingDTO | null>(null);
-  const [copiedCode, setCopiedCode] = useState(false);
 
-  const performLookup = async (proto: string, cpfVal: string) => {
+  const performLookup = async (proto: string, pinVal: string) => {
     setError(null);
     setResult(null);
     setLoading(true);
@@ -52,7 +59,7 @@ export function TrackProtocolClient() {
       const res = await fetch("/api/public/complaints/track", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ protocol: proto, cpfVerification: cpfVal }),
+        body: JSON.stringify({ protocol: proto, accessPin: pinVal }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -69,7 +76,7 @@ export function TrackProtocolClient() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    performLookup(protocol, cpfVerification);
+    performLookup(protocol, accessPin);
   };
 
   const currentStepIndex = result
@@ -80,16 +87,16 @@ export function TrackProtocolClient() {
     <div className="max-w-3xl mx-auto px-4 py-6 sm:py-8 space-y-6">
       {/* Header */}
       <div className="space-y-2">
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF7FA] border border-[#AAD6E5] px-3 py-1 text-xs font-semibold text-[#0B4F6C]">
+        <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-800">
           <SearchCheck className="w-3.5 h-3.5" />
-          Consulta Pública de Protocolo
+          Acompanhamento 100% Anônimo por Protocolo + PIN
         </div>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-          Acompanhe sua Denúncia e Crédito Ambiental
+          Acompanhe o Impacto do seu Relato
         </h1>
         <p className="text-sm text-slate-600">
-          Informe o número do protocolo gerado e os 4 últimos dígitos do CPF (ou CPF
-          completo) para consultar o andamento com privacidade.
+          Informe o protocolo e o PIN secreto de 4 dígitos gerados no envio para ver o
+          andamento e as providências oficiais do CBH-CM — sem nenhuma identificação pessoal.
         </p>
       </div>
 
@@ -111,17 +118,19 @@ export function TrackProtocolClient() {
             />
           </div>
           <div>
-            <label htmlFor="cpfVerification" className="civic-label">
-              Últimos 4 dígitos do CPF (ou CPF completo)
+            <label htmlFor="accessPin" className="civic-label">
+              PIN Secreto (4 dígitos)
             </label>
             <input
-              id="cpfVerification"
+              id="accessPin"
               type="text"
+              inputMode="numeric"
+              maxLength={4}
               required
-              value={cpfVerification}
-              onChange={(e) => setCpfVerification(e.target.value)}
-              placeholder="Ex.: 7735"
-              className="civic-input font-mono"
+              value={accessPin}
+              onChange={(e) => setAccessPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+              placeholder="Ex.: 4829"
+              className="civic-input font-mono tracking-widest"
             />
           </div>
         </div>
@@ -135,8 +144,8 @@ export function TrackProtocolClient() {
                 type="button"
                 onClick={() => {
                   setProtocol(ex.protocol);
-                  setCpfVerification(ex.cpf4);
-                  performLookup(ex.protocol, ex.cpf4);
+                  setAccessPin(ex.pin);
+                  performLookup(ex.protocol, ex.pin);
                 }}
                 className="rounded-md bg-slate-100 hover:bg-[#EEF7FA] hover:text-[#0B4F6C] px-2 py-0.5 font-medium transition"
               >
@@ -173,7 +182,7 @@ export function TrackProtocolClient() {
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Protocolo Consultado
+                Protocolo Anônimo Consultado
               </p>
               <h2 className="text-2xl font-mono font-extrabold text-[#0B4F6C]">
                 {result.protocol}
@@ -191,10 +200,12 @@ export function TrackProtocolClient() {
             <div className="rounded-xl border border-red-200 bg-red-50/70 p-4 flex items-start gap-3">
               <XCircle className="w-6 h-6 text-red-600 shrink-0 mt-0.5" />
               <div className="space-y-1 text-sm">
-                <p className="font-bold text-red-900">Ocorrência Indeferida pela Análise Técnica</p>
+                <p className="font-bold text-red-900">
+                  Ocorrência Arquivada após Análise Técnica
+                </p>
                 <p className="text-red-800 text-xs leading-relaxed">
                   {result.technicalOpinion ||
-                    "Após verificação técnica, a ocorrência não pôde ser validada para concessão de crédito."}
+                    "Após verificação técnica, a ocorrência não caracterizou fonte de poluição ativa."}
                 </p>
               </div>
             </div>
@@ -233,49 +244,35 @@ export function TrackProtocolClient() {
             </div>
           )}
 
-          {/* Discount Coupon Card if Released */}
-          {result.status === "DESCONTO_LIBERADO" && result.discountCode && (
+          {/* Action Taken & Collective Points Card */}
+          {(result.actionTaken || result.communityPoints > 0) && (
             <div className="rounded-xl border-2 border-emerald-300 bg-emerald-50 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-start gap-3">
                 <div className="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
-                  <Award className="w-6 h-6" />
+                  <FileCheck2 className="w-6 h-6" />
                 </div>
                 <div className="space-y-1">
                   <p className="text-sm font-extrabold text-emerald-950">
-                    Crédito Ambiental Liberado na Conta de Água!
+                    Seu relato anônimo gerou ação real na bacia!
                   </p>
-                  <p className="text-xs text-emerald-800">
-                    Valor simulado:{" "}
-                    <strong>{formatCurrencyBRL(result.discountAmountBRL ?? 25)}</strong> •{" "}
-                    {APP_CONFIG.incentiveProgram.partner}
-                  </p>
-                  {result.discountReleasedAt && (
-                    <p className="text-[11px] text-emerald-700">
-                      Liberado em {formatDateTimeBR(result.discountReleasedAt)}
+                  {result.actionTaken && (
+                    <p className="text-xs text-emerald-900 leading-relaxed">
+                      <strong>Providência oficial:</strong> {result.actionTaken}
                     </p>
                   )}
                 </div>
               </div>
-              <div className="bg-white border border-emerald-200 rounded-lg px-4 py-2.5 text-center">
-                <p className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
-                  Código do Cupom
-                </p>
-                <p className="text-base font-mono font-extrabold text-emerald-700">
-                  {result.discountCode}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard?.writeText(result.discountCode || "");
-                    setCopiedCode(true);
-                    setTimeout(() => setCopiedCode(false), 2000);
-                  }}
-                  className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:underline"
-                >
-                  <Copy className="w-3 h-3" />
-                  {copiedCode ? "Copiado!" : "Copiar código"}
-                </button>
-              </div>
+              {result.communityPoints > 0 && (
+                <div className="bg-white border border-emerald-200 rounded-lg px-4 py-2.5 text-center shrink-0">
+                  <p className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
+                    Impacto Coletivo
+                  </p>
+                  <p className="text-lg font-extrabold text-emerald-700">
+                    +{result.communityPoints} pts
+                  </p>
+                  <p className="text-[10px] text-slate-500">{result.municipalityName}</p>
+                </div>
+              )}
             </div>
           )}
 
@@ -312,22 +309,55 @@ export function TrackProtocolClient() {
         </div>
       )}
 
-      {/* Program Explanation Card */}
-      <div className="civic-card p-5 space-y-2.5">
-        <div className="flex items-center gap-2 text-[#0B4F6C]">
-          <Award className="w-5 h-5" />
-          <h2 className="text-sm font-bold">{APP_CONFIG.incentiveProgram.title}</h2>
+      {/* Community Impact & Schools Program Card */}
+      <div className="civic-card p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-[#0B4F6C]">
+            <Users className="w-5 h-5" />
+            <h2 className="text-sm font-bold">
+              {APP_CONFIG.anonymousProgram.communityGoalTitle}
+            </h2>
+          </div>
+          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
+            <Sparkles className="w-3.5 h-3.5" />
+            {communityImpact.totalCommunityPoints} pts coletivos na bacia
+          </span>
         </div>
+
         <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-          {APP_CONFIG.incentiveProgram.description} Após a validação técnica da ocorrência
-          pelo CBH-CM, o sistema libera um código de crédito simulado (
-          <strong>{APP_CONFIG.incentiveProgram.defaultDiscountLabel}</strong>) mediante{" "}
-          <strong>{APP_CONFIG.incentiveProgram.partner}</strong>.
+          {APP_CONFIG.anonymousProgram.communityGoalDescription}
         </p>
-        <p className="text-[11px] text-slate-500 flex items-center gap-1.5 pt-1">
+
+        {communityImpact.rankingByMunicipality.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+            {communityImpact.rankingByMunicipality.slice(0, 3).map((item, idx) => (
+              <div
+                key={item.municipalityId}
+                className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3 flex items-center justify-between"
+              >
+                <div>
+                  <span className="text-[10px] font-bold uppercase text-slate-400">
+                    #{idx + 1} Engajamento Cívico
+                  </span>
+                  <p className="text-xs font-bold text-slate-900">
+                    {item.municipalityName}
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    {item.validatedCount} validado(s) • {item.actionsTakenCount} ação(ões)
+                  </p>
+                </div>
+                <span className="text-sm font-extrabold text-[#0B4F6C]">
+                  {item.points} pts
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <p className="text-[11px] text-slate-500 flex items-center gap-1.5 pt-1 border-t border-slate-100">
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-          Por privacidade, esta tela exibe somente o status e o parecer técnico, sem expor
-          nome, CPF ou telefone do cidadão.
+          Anonimato total: o sistema não coleta nem armazena nome, CPF, telefone ou conta de
+          consumo de nenhum cidadão.
         </p>
       </div>
     </div>

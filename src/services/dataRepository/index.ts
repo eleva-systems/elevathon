@@ -7,6 +7,7 @@ import {
 } from "@/lib/utils";
 import type {
   AuditLogDTO,
+  CommunityImpactSummaryDTO,
   DashboardSummaryDTO,
   LabAnalysisDTO,
   MonitoringPointDTO,
@@ -17,9 +18,8 @@ import type {
   UserDTO,
 } from "./types";
 import type { ComplaintStatus, CriticalRule, UserRole, WaterStatus } from "@/config/app";
-import { APP_CONFIG } from "@/config/app";
 import type { SessionUser } from "@/lib/auth";
-import { hashPassword } from "@/lib/auth";
+import { hashPassword, verifyPassword } from "@/lib/auth";
 
 /**
  * Camada de repositório desacoplada (services/dataRepository).
@@ -620,13 +620,56 @@ export const dataRepository = {
   },
 
   // ==========================
-  // PUBLIC COMPLAINTS (SUBMIT & PROTOCOL LOOKUP)
+  // PUBLIC ANONYMOUS COMPLAINTS (ZERO PII — PROTOCOL + SECRET PIN)
   // ==========================
 
+  async getCommunityImpactSummary(): Promise<CommunityImpactSummaryDTO> {
+    await ensureSeeded();
+
+    const rows = await prisma.complaint.findMany({
+      where: {
+        status: { in: ["VALIDADA", "ACAO_ENCAMINHADA"] },
+      },
+      include: { municipality: true },
+    });
+
+    const byMun = new Map<
+      string,
+      {
+        municipalityId: string;
+        municipalityName: string;
+        validatedCount: number;
+        actionsTakenCount: number;
+        points: number;
+      }
+    >();
+
+    let totalCommunityPoints = 0;
+    for (const c of rows) {
+      totalCommunityPoints += c.communityPoints;
+      const cur = byMun.get(c.municipalityId) || {
+        municipalityId: c.municipalityId,
+        municipalityName: c.municipality.name,
+        validatedCount: 0,
+        actionsTakenCount: 0,
+        points: 0,
+      };
+      cur.validatedCount += 1;
+      if (c.status === "ACAO_ENCAMINHADA") cur.actionsTakenCount += 1;
+      cur.points += c.communityPoints;
+      byMun.set(c.municipalityId, cur);
+    }
+
+    return {
+      totalValidatedActions: rows.length,
+      totalCommunityPoints,
+      rankingByMunicipality: Array.from(byMun.values()).sort(
+        (a, b) => b.points - a.points
+      ),
+    };
+  },
+
   async createPublicComplaint(input: {
-    reporterName: string;
-    reporterCpf: string;
-    reporterPhone: string;
     category: string;
     description: string;
     photoUrl?: string | null;
@@ -642,20 +685,19 @@ export const dataRepository = {
     let seq = count + 1;
     let protocol = `CM-${year}-${String(seq).padStart(5, "0")}`;
 
-    // Evita colisão caso registros tenham sido removidos
     while (await prisma.complaint.findUnique({ where: { protocol } })) {
       seq++;
       protocol = `CM-${year}-${String(seq).padStart(5, "0")}`;
     }
 
-    const cleanCpf = cleanDigits(input.reporterCpf);
+    // Gera PIN secreto aleatório de 4 dígitos (armazenado apenas como hash)
+    const accessPin = String(Math.floor(1000 + Math.random() * 9000));
+    const accessPinHash = await hashPassword(accessPin);
 
     const created = await prisma.complaint.create({
       data: {
         protocol,
-        reporterName: input.reporterName.trim(),
-        reporterCpf: cleanCpf,
-        reporterPhone: input.reporterPhone.trim(),
+        accessPinHash,
         category: input.category,
         description: input.description.trim(),
         photoUrl: input.photoUrl || null,
@@ -664,11 +706,12 @@ export const dataRepository = {
         lng: input.lng,
         locationNote: input.locationNote?.trim() || null,
         status: "RECEBIDA",
+        communityPoints: 0,
         history: {
           create: {
             status: "RECEBIDA",
-            note: "Denúncia registrada pelo canal público ÁguaClara CM.",
-            changedByName: "Portal Público",
+            note: "Relato 100% anônimo registrado pelo canal Relato Protegido (sem coleta de dados pessoais).",
+            changedByName: "Portal Público Anônimo",
           },
         },
       },
@@ -680,17 +723,15 @@ export const dataRepository = {
 
     return {
       protocol: created.protocol,
+      accessPin,
       category: created.category,
       municipalityName: created.municipality.name,
       status: created.status as ComplaintStatus,
       createdAt: created.createdAt.toISOString(),
       updatedAt: created.updatedAt.toISOString(),
       technicalOpinion: created.technicalOpinion,
-      discountCode: created.discountCode,
-      discountAmountBRL: created.discountAmountBRL,
-      discountReleasedAt: created.discountReleasedAt
-        ? created.discountReleasedAt.toISOString()
-        : null,
+      actionTaken: created.actionTaken,
+      communityPoints: created.communityPoints,
       history: created.history.map((h) => ({
         status: h.status as ComplaintStatus,
         note: h.note,
@@ -700,19 +741,19 @@ export const dataRepository = {
   },
 
   /**
-   * Consulta pública estritamente por protocolo + validação do CPF (completo ou últimos 4 dígitos).
-   * NUNCA retorna dados pessoais (nome, CPF, telefone) nem localização sensível de terceiros.
+   * Consulta pública por Protocolo + PIN secreto de 4 dígitos.
+   * Nenhum dado pessoal existe no banco — anonimato garantido por arquitetura.
    */
   async trackComplaintPublic(
     protocol: string,
-    cpfVerification: string
+    accessPin: string
   ): Promise<PublicComplaintTrackingDTO | null> {
     await ensureSeeded();
 
     const normalizedProtocol = protocol.trim().toUpperCase();
-    const digits = cleanDigits(cpfVerification);
+    const digits = cleanDigits(accessPin);
 
-    if (!normalizedProtocol || digits.length < 4) {
+    if (!normalizedProtocol || digits.length !== 4) {
       return null;
     }
 
@@ -726,11 +767,8 @@ export const dataRepository = {
 
     if (!found) return null;
 
-    const storedDigits = cleanDigits(found.reporterCpf);
-    const matchesFull = digits.length === 11 && digits === storedDigits;
-    const matchesLast4 = digits.length === 4 && storedDigits.endsWith(digits);
-
-    if (!matchesFull && !matchesLast4) {
+    const validPin = await verifyPassword(digits, found.accessPinHash);
+    if (!validPin) {
       return null;
     }
 
@@ -742,11 +780,8 @@ export const dataRepository = {
       createdAt: found.createdAt.toISOString(),
       updatedAt: found.updatedAt.toISOString(),
       technicalOpinion: found.technicalOpinion,
-      discountCode: found.discountCode,
-      discountAmountBRL: found.discountAmountBRL,
-      discountReleasedAt: found.discountReleasedAt
-        ? found.discountReleasedAt.toISOString()
-        : null,
+      actionTaken: found.actionTaken,
+      communityPoints: found.communityPoints,
       history: found.history.map((h) => ({
         status: h.status as ComplaintStatus,
         note: h.note,
@@ -792,9 +827,6 @@ export const dataRepository = {
     return rows.map((c) => ({
       id: c.id,
       protocol: c.protocol,
-      reporterName: c.reporterName,
-      reporterCpf: c.reporterCpf,
-      reporterPhone: c.reporterPhone,
       category: c.category,
       description: c.description,
       photoUrl: c.photoUrl,
@@ -805,9 +837,8 @@ export const dataRepository = {
       locationNote: c.locationNote,
       status: c.status as ComplaintStatus,
       technicalOpinion: c.technicalOpinion,
-      discountCode: c.discountCode,
-      discountAmountBRL: c.discountAmountBRL,
-      discountReleasedAt: c.discountReleasedAt ? c.discountReleasedAt.toISOString() : null,
+      actionTaken: c.actionTaken,
+      communityPoints: c.communityPoints,
       moderatedByName: c.moderatedBy?.name ?? null,
       createdAt: c.createdAt.toISOString(),
       updatedAt: c.updatedAt.toISOString(),
@@ -826,26 +857,21 @@ export const dataRepository = {
     input: {
       status: ComplaintStatus;
       technicalOpinion?: string;
-      discountAmountBRL?: number;
+      actionTaken?: string;
     },
     actor: SessionUser
   ): Promise<RestrictedComplaintDTO> {
     await ensureSeeded();
     const existing = await prisma.complaint.findUnique({ where: { id } });
-    if (!existing) throw new Error("Denúncia não encontrada.");
+    if (!existing) throw new Error("Relato não encontrado.");
 
-    let discountCode = existing.discountCode;
-    let discountAmountBRL = existing.discountAmountBRL;
-    let discountReleasedAt = existing.discountReleasedAt;
-
-    if (input.status === "DESCONTO_LIBERADO") {
-      const suffix = existing.protocol.split("-").pop() || "0000";
-      discountCode = discountCode || `DESC-CAERN-${new Date().getFullYear()}-${suffix}`;
-      discountAmountBRL =
-        input.discountAmountBRL ??
-        discountAmountBRL ??
-        APP_CONFIG.incentiveProgram.defaultDiscountBRL;
-      discountReleasedAt = discountReleasedAt || new Date();
+    let communityPoints = existing.communityPoints;
+    if (input.status === "VALIDADA" && communityPoints < 30) {
+      communityPoints = 30;
+    } else if (input.status === "ACAO_ENCAMINHADA") {
+      communityPoints = 50;
+    } else if (input.status === "INDEFERIDA") {
+      communityPoints = 0;
     }
 
     const updated = await prisma.complaint.update({
@@ -853,16 +879,17 @@ export const dataRepository = {
       data: {
         status: input.status,
         technicalOpinion: input.technicalOpinion?.trim() || existing.technicalOpinion,
-        discountCode,
-        discountAmountBRL,
-        discountReleasedAt,
+        actionTaken: input.actionTaken?.trim() || existing.actionTaken,
+        communityPoints,
         moderatedById: actor.id,
         history: {
           create: {
             status: input.status,
             note:
-              input.technicalOpinion?.trim() ||
-              `Status atualizado para ${input.status} pela moderação técnica.`,
+              input.status === "ACAO_ENCAMINHADA" && input.actionTaken?.trim()
+                ? `${input.actionTaken.trim()} (+${communityPoints} pts comunitários)`
+                : input.technicalOpinion?.trim() ||
+                  `Status atualizado para ${input.status} pela moderação técnica.`,
             changedByName: actor.name,
           },
         },
@@ -878,15 +905,12 @@ export const dataRepository = {
       protocol: updated.protocol,
       fromStatus: existing.status,
       toStatus: updated.status,
-      discountCode: updated.discountCode,
+      communityPoints: updated.communityPoints,
     });
 
     return {
       id: updated.id,
       protocol: updated.protocol,
-      reporterName: updated.reporterName,
-      reporterCpf: updated.reporterCpf,
-      reporterPhone: updated.reporterPhone,
       category: updated.category,
       description: updated.description,
       photoUrl: updated.photoUrl,
@@ -897,11 +921,8 @@ export const dataRepository = {
       locationNote: updated.locationNote,
       status: updated.status as ComplaintStatus,
       technicalOpinion: updated.technicalOpinion,
-      discountCode: updated.discountCode,
-      discountAmountBRL: updated.discountAmountBRL,
-      discountReleasedAt: updated.discountReleasedAt
-        ? updated.discountReleasedAt.toISOString()
-        : null,
+      actionTaken: updated.actionTaken,
+      communityPoints: updated.communityPoints,
       moderatedByName: updated.moderatedBy?.name ?? null,
       createdAt: updated.createdAt.toISOString(),
       updatedAt: updated.updatedAt.toISOString(),

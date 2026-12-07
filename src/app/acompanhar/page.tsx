@@ -1,7 +1,12 @@
 import React, { Suspense } from "react";
+import { dataRepository } from "@/services/dataRepository";
 import { TrackProtocolClient } from "@/components/complaints/TrackProtocolClient";
 
-export default function AcompanharPage() {
+export const dynamic = "force-dynamic";
+
+export default async function AcompanharPage() {
+  const communityImpact = await dataRepository.getCommunityImpactSummary();
+
   return (
     <Suspense
       fallback={
@@ -10,7 +15,7 @@ export default function AcompanharPage() {
         </div>
       }
     >
-      <TrackProtocolClient />
+      <TrackProtocolClient communityImpact={communityImpact} />
     </Suspense>
   );
 }

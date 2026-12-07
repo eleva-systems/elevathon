@@ -1,25 +1,5 @@
 import type { ComplaintStatus, CriticalRule } from "@/config/app";
 
-function makeValidCpf(nineDigits: string): string {
-  const base = nineDigits.replace(/\D/g, "").padStart(9, "0").slice(0, 9);
-  let sum1 = 0;
-  for (let i = 0; i < 9; i++) {
-    sum1 += parseInt(base[i], 10) * (10 - i);
-  }
-  let d1 = (sum1 * 10) % 11;
-  if (d1 >= 10) d1 = 0;
-
-  let sum2 = 0;
-  for (let i = 0; i < 9; i++) {
-    sum2 += parseInt(base[i], 10) * (11 - i);
-  }
-  sum2 += d1 * 2;
-  let d2 = (sum2 * 10) % 11;
-  if (d2 >= 10) d2 = 0;
-
-  return `${base}${d1}${d2}`;
-}
-
 export interface SeedMunicipality {
   name: string;
   slug: string;
@@ -870,9 +850,8 @@ export const SEED_POINTS: SeedPointConfig[] = [
 
 export interface SeedComplaintConfig {
   protocol: string;
-  reporterName: string;
-  reporterCpf: string;
-  reporterPhone: string;
+  /** PIN secreto de 4 dígitos para consulta pública anônima (armazenado como hash) */
+  accessPin: string;
   category: string;
   description: string;
   municipalitySlug: string;
@@ -881,17 +860,15 @@ export interface SeedComplaintConfig {
   locationNote: string;
   status: ComplaintStatus;
   technicalOpinion?: string;
-  discountCode?: string;
-  discountAmountBRL?: number;
+  actionTaken?: string;
+  communityPoints?: number;
   daysAgo: number;
 }
 
 export const SEED_COMPLAINTS: SeedComplaintConfig[] = [
   {
     protocol: "CM-2026-00001",
-    reporterName: "Maria Aparecida da Silva",
-    reporterCpf: makeValidCpf("111444777"),
-    reporterPhone: "(84) 99124-3301",
+    accessPin: "4829",
     category: "Esgoto clandestino",
     description:
       "Tubulação despejando esgoto doméstico diretamente no leito do Rio Ceará-Mirim, cerca de 120 metros abaixo da ponte da BR-406, com odor forte no fim da tarde.",
@@ -899,18 +876,17 @@ export const SEED_COMPLAINTS: SeedComplaintConfig[] = [
     lat: -5.638,
     lng: -35.419,
     locationNote: "Margem direita, próximo à ponte da BR-406",
-    status: "DESCONTO_LIBERADO",
+    status: "ACAO_ENCAMINHADA",
     technicalOpinion:
-      "Vistoria conjunta CBH-CM/IDEMA confirmou lançamento irregular. Notificação expedida e crédito ambiental liberado ao denunciante.",
-    discountCode: "DESC-CAERN-2026-0001",
-    discountAmountBRL: 25.0,
+      "Vistoria conjunta CBH-CM/IDEMA confirmou lançamento irregular próximo à estação CEA02 (OD crítico de 0,6 mg/L).",
+    actionTaken:
+      "Ofício nº 042/2026-CBH-CM encaminhado ao IDEMA e à Secretaria Municipal de Saneamento + coleta extraordinária realizada.",
+    communityPoints: 50,
     daysAgo: 28,
   },
   {
     protocol: "CM-2026-00002",
-    reporterName: "José Carlos de Oliveira",
-    reporterCpf: makeValidCpf("529982247"),
-    reporterPhone: "(84) 98841-7720",
+    accessPin: "7315",
     category: "Descarte irregular de lixo",
     description:
       "Acúmulo de resíduos sólidos, plásticos e entulho às margens do reservatório de Poço Branco próximo ao acesso de pescadores.",
@@ -920,14 +896,13 @@ export const SEED_COMPLAINTS: SeedComplaintConfig[] = [
     locationNote: "Estrada de terra da margem sul do açude",
     status: "VALIDADA",
     technicalOpinion:
-      "Ocorrência georreferenciada validada em campo. Encaminhada à prefeitura para limpeza e em fila para liberação do crédito na conta de água.",
+      "Ocorrência georreferenciada validada em campo. Encaminhada para programação de mutirão de limpeza com escolas guardiãs.",
+    communityPoints: 30,
     daysAgo: 16,
   },
   {
     protocol: "CM-2026-00003",
-    reporterName: "Ana Paula Ferreira",
-    reporterCpf: makeValidCpf("390533447"),
-    reporterPhone: "(84) 99930-5518",
+    accessPin: "6190",
     category: "Mau cheiro/espuma",
     description:
       "Presença de espuma esbranquiçada e forte odor próximo à ponte de Taipu após chuvas leves na região.",
@@ -938,13 +913,12 @@ export const SEED_COMPLAINTS: SeedComplaintConfig[] = [
     status: "EM_ANALISE",
     technicalOpinion:
       "Equipe técnica agendou coleta extraordinária de OD, DBO e Coliformes Termotolerantes.",
+    communityPoints: 0,
     daysAgo: 9,
   },
   {
     protocol: "CM-2026-00004",
-    reporterName: "Francisco das Chagas Medeiros",
-    reporterCpf: makeValidCpf("714287938"),
-    reporterPhone: "(84) 99612-8840",
+    accessPin: "2048",
     category: "Dejetos industriais/rurais",
     description:
       "Escoamento de vinhoto/resíduo agrícola escuro atingindo canal secundário a jusante da Usina São Francisco.",
@@ -953,13 +927,12 @@ export const SEED_COMPLAINTS: SeedComplaintConfig[] = [
     lng: -35.468,
     locationNote: "Canal lateral da estrada de Massangana",
     status: "RECEBIDA",
+    communityPoints: 0,
     daysAgo: 4,
   },
   {
     protocol: "CM-2026-00005",
-    reporterName: "Luciana Bezerra Santos",
-    reporterCpf: makeValidCpf("458912365"),
-    reporterPhone: "(84) 99402-1193",
+    accessPin: "5512",
     category: "Mortandade de peixes",
     description:
       "Pequenos peixes encontrados mortos nas margens do açude público de Santa Maria nas primeiras horas da manhã.",
@@ -970,13 +943,12 @@ export const SEED_COMPLAINTS: SeedComplaintConfig[] = [
     status: "EM_ANALISE",
     technicalOpinion:
       "Amostra preliminar indicou oxigênio dissolvido abaixo de 4,5 mg/L. Laudo laboratorial em conclusão.",
+    communityPoints: 0,
     daysAgo: 6,
   },
   {
     protocol: "CM-2026-00006",
-    reporterName: "Antônio Marcos Cavalcanti",
-    reporterCpf: makeValidCpf("623489172"),
-    reporterPhone: "(84) 98755-6409",
+    accessPin: "9074",
     category: "Descarte irregular de lixo",
     description:
       "Sacos de lixo doméstico e restos de poda jogados dentro da galeria que segue para o Riacho Água Azul.",
@@ -984,18 +956,17 @@ export const SEED_COMPLAINTS: SeedComplaintConfig[] = [
     lat: -5.542,
     lng: -35.816,
     locationNote: "Bairro Vila Nova, próximo ao pontilhão",
-    status: "DESCONTO_LIBERADO",
+    status: "ACAO_ENCAMINHADA",
     technicalOpinion:
-      "Denúncia confirmada por registro fotográfico e fiscalização municipal. Crédito ambiental liberado.",
-    discountCode: "DESC-CAERN-2026-0006",
-    discountAmountBRL: 25.0,
+      "Relato confirmado por registro fotográfico e vistoria local.",
+    actionTaken:
+      "Limpeza da galeria solicitada à Prefeitura de João Câmara e ação educativa agendada com escola estadual parceira.",
+    communityPoints: 50,
     daysAgo: 21,
   },
   {
     protocol: "CM-2026-00007",
-    reporterName: "Raimundo Nonato Costa",
-    reporterCpf: makeValidCpf("834129560"),
-    reporterPhone: "(84) 99108-4277",
+    accessPin: "3681",
     category: "Esgoto clandestino",
     description:
       "Vazamento contínuo de esgoto em rua sem pavimentação escorrendo para a área próxima à Ponte BR-101 em Extremoz.",
@@ -1004,13 +975,12 @@ export const SEED_COMPLAINTS: SeedComplaintConfig[] = [
     lng: -35.298,
     locationNote: "Proximidades do acesso a Barra do Rio",
     status: "RECEBIDA",
+    communityPoints: 0,
     daysAgo: 2,
   },
   {
     protocol: "CM-2026-00008",
-    reporterName: "Severina Alves Pereira",
-    reporterCpf: makeValidCpf("912674381"),
-    reporterPhone: "(84) 99811-2094",
+    accessPin: "8177",
     category: "Outro",
     description:
       "Coloração barrenta na água do riacho após temporal intenso da noite anterior na região de Lajes.",
@@ -1021,6 +991,7 @@ export const SEED_COMPLAINTS: SeedComplaintConfig[] = [
     status: "INDEFERIDA",
     technicalOpinion:
       "Após verificação técnica, constatou-se turbidez natural decorrente de carreamento de sedimentos após chuva intensa, sem caracterização de crime ambiental.",
+    communityPoints: 0,
     daysAgo: 14,
   },
 ];

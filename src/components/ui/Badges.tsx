@@ -47,7 +47,7 @@ export function ComplaintStatusBadge({ status }: { status: ComplaintStatus }) {
     RECEBIDA: "bg-slate-100 text-slate-700 border-slate-300",
     EM_ANALISE: "bg-sky-50 text-sky-800 border-sky-200",
     VALIDADA: "bg-amber-50 text-amber-800 border-amber-200",
-    DESCONTO_LIBERADO: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    ACAO_ENCAMINHADA: "bg-emerald-50 text-emerald-700 border-emerald-200",
     INDEFERIDA: "bg-red-50 text-red-700 border-red-200",
   };
 

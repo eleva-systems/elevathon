@@ -110,9 +110,7 @@ model LabAnalysisValue {
 model Complaint {
   id                 String                   @id @default(cuid())
   protocol           String                   @unique
-  reporterName       String
-  reporterCpf        String
-  reporterPhone      String
+  accessPinHash      String                   // PIN secreto (4 dígitos) em hash — ZERO PII armazenado
   category           String
   description        String
   photoUrl           String?
@@ -121,11 +119,10 @@ model Complaint {
   lat                Float
   lng                Float
   locationNote       String?
-  status             String                   @default("RECEBIDA") // RECEBIDA | EM_ANALISE | VALIDADA | DESCONTO_LIBERADO | INDEFERIDA
+  status             String                   @default("RECEBIDA") // RECEBIDA | EM_ANALISE | VALIDADA | ACAO_ENCAMINHADA | INDEFERIDA
   technicalOpinion   String?
-  discountCode       String?
-  discountAmountBRL  Float?
-  discountReleasedAt DateTime?
+  actionTaken        String?                  // Providência oficial: ex. Ofício IDEMA, Coleta Extraordinária
+  communityPoints    Int                      @default(0) // Pontos coletivos para o município / escolas guardiãs
   moderatedById      String?
   moderatedBy        User?                    @relation(fields: [moderatedById], references: [id])
   createdAt          DateTime                 @default(now())

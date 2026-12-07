@@ -11,12 +11,14 @@ import {
   Layers,
   Lock,
   Printer,
-  Megaphone,
+  ShieldCheck,
   SearchCheck,
   Filter,
+  Compass,
 } from "lucide-react";
 import { APP_CONFIG, COMPLAINT_STATUS_LABELS } from "@/config/app";
 import type {
+  CommunityImpactSummaryDTO,
   DashboardSummaryDTO,
   MonitoringPointDTO,
   MunicipalityDTO,
@@ -25,14 +27,16 @@ import type {
 import type { SanitationMetricKey } from "@/components/map/BasinMap";
 import { DetailDrawer, type DrawerSelection } from "@/components/dashboard/DetailDrawer";
 import { SanitationCharts } from "@/components/dashboard/SanitationCharts";
+import { WaterDetectivePanel } from "@/components/dashboard/WaterDetectivePanel";
+import { SanitationSimulator } from "@/components/dashboard/SanitationSimulator";
 import { useAuth } from "@/components/auth/AuthContext";
 import { formatDateBR, formatNumberBR } from "@/lib/utils";
 
 const BasinMap = dynamic(() => import("@/components/map/BasinMap"), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-[520px] sm:h-[580px] rounded-xl border border-slate-200 bg-slate-100 flex items-center justify-center text-sm text-slate-500">
-      Carregando mapa interativo da Bacia do Rio Ceará-Mirim...
+    <div className="w-full h-[540px] sm:h-[600px] rounded-xl border border-slate-200 bg-slate-100 flex items-center justify-center text-sm text-slate-500">
+      Carregando mapa interativo do Rio Grande do Norte...
     </div>
   ),
 });
@@ -41,12 +45,14 @@ interface PublicDashboardClientProps {
   initialSummary: DashboardSummaryDTO;
   initialMunicipalities: MunicipalityDTO[];
   initialPoints: MonitoringPointDTO[];
+  communityImpact: CommunityImpactSummaryDTO;
 }
 
 export function PublicDashboardClient({
   initialSummary,
   initialMunicipalities,
   initialPoints,
+  communityImpact,
 }: PublicDashboardClientProps) {
   const { user } = useAuth();
 
@@ -61,7 +67,6 @@ export function PublicDashboardClient({
     "sinisa2024AtendimentoRedePct"
   );
 
-  // Public filter for water quality
   const [waterStatusFilter, setWaterStatusFilter] = useState<string>("ALL");
 
   // RESTRICTED LAYER — ONLY loaded and visible when authenticated
@@ -72,7 +77,6 @@ export function PublicDashboardClient({
   const [selection, setSelection] = useState<DrawerSelection>(null);
   const [focusCoords, setFocusCoords] = useState<[number, number] | null>(null);
 
-  // Load restricted complaints ONLY when user is authenticated
   useEffect(() => {
     if (!user) {
       setRestrictedComplaints([]);
@@ -123,8 +127,16 @@ export function PublicDashboardClient({
     setFocusCoords([complaint.lat, complaint.lng]);
   }, []);
 
+  const handleQuickZoomMunicipality = (slug: string) => {
+    if (!slug) return;
+    const found = municipalities.find((m) => m.slug === slug);
+    if (found) {
+      setFocusCoords([found.lat, found.lng]);
+    }
+  };
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-7">
       {/* Civic Hero Strip */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div className="space-y-1">
@@ -134,11 +146,12 @@ export function PublicDashboardClient({
             <span>{APP_CONFIG.state}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
-            Monitoramento da Bacia do Rio Ceará-Mirim
+            Inteligência Hídrica — Bacia do Rio Ceará-Mirim
           </h1>
           <p className="text-sm text-slate-600 max-w-2xl">
-            Dados integrados de qualidade da água, saneamento básico (Censo 2022 &amp; SINISA
-            2024) e participação cidadã nos 16 municípios da bacia.
+            Explore o mapa do RN com zoom na bacia, investigue a assinatura química dos 26
+            parâmetros CONAMA 357/2005, simule avanços no saneamento e envie relatos 100%
+            anônimos.
           </p>
         </div>
 
@@ -156,19 +169,19 @@ export function PublicDashboardClient({
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-[#0B4F6C] hover:text-[#0B4F6C] transition"
           >
             <SearchCheck className="w-3.5 h-3.5" />
-            Consultar Protocolo
+            Protocolo Anônimo
           </Link>
           <Link
             href="/denunciar"
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B4F6C] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#094159] transition"
           >
-            <Megaphone className="w-3.5 h-3.5 text-[#01BAEF]" />
-            Registrar Denúncia
+            <ShieldCheck className="w-3.5 h-3.5 text-[#01BAEF]" />
+            Enviar Relato Anônimo
           </Link>
         </div>
       </div>
 
-      {/* KPI Header Strip (seuimposto.com inspired clean large typography) */}
+      {/* KPI Header Strip */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="civic-card p-5">
           <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -179,14 +192,13 @@ export function PublicDashboardClient({
             {summary.totalPoints}
           </p>
           <p className="mt-1 text-xs text-slate-500">
-            {summary.totalAnalyses} laudos históricos em {summary.municipalitiesCount}{" "}
-            municípios
+            4 oficiais (Tab. 3-5) + rede em {summary.municipalitiesCount} municípios
           </p>
         </div>
 
         <div className="civic-card p-5">
           <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-slate-500">
-            <span>Conformidade Hídrica</span>
+            <span>Conformidade CONAMA</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
           </div>
           <p className="mt-2 text-3xl font-extrabold text-emerald-600 tabular-nums">
@@ -206,7 +218,7 @@ export function PublicDashboardClient({
             {formatNumberBR(summary.avgSanitationNetworkPct)}%
           </p>
           <p className="mt-1 text-xs text-slate-500">
-            Rede coletora (SINISA 24) • Tratado: {formatNumberBR(summary.avgTreatedSewagePct)}%
+            Rede (SINISA 24) • Tratado: {formatNumberBR(summary.avgTreatedSewagePct)}%
           </p>
         </div>
 
@@ -219,16 +231,16 @@ export function PublicDashboardClient({
             {summary.recentCriticalAlerts}
           </p>
           <p className="mt-1 text-xs text-slate-500">
+            {communityImpact.totalCommunityPoints} pts coletivos •{" "}
             {summary.lastUpdatedAt
-              ? `Última coleta: ${formatDateBR(summary.lastUpdatedAt)}`
-              : "Sem alertas recentes"}
+              ? `Atualizado: ${formatDateBR(summary.lastUpdatedAt)}`
+              : "Sem alertas"}
           </p>
         </div>
       </section>
 
-      {/* Main Interactive Basin Map Card */}
+      {/* Main Interactive RN -> Basin Map Card */}
       <section className="civic-card p-4 sm:p-5 space-y-4">
-        {/* Map Layer & Filter Controls */}
         <div className="no-print flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-slate-100">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500 mr-1">
@@ -260,7 +272,7 @@ export function PublicDashboardClient({
               Saneamento Municipal (16)
             </button>
 
-            {/* STRICT PRIVACY RULE: Denúncias layer ONLY appears for authenticated users */}
+            {/* STRICT PRIVACY RULE: Relatos layer ONLY appears for authenticated users */}
             {user && (
               <button
                 type="button"
@@ -272,13 +284,31 @@ export function PublicDashboardClient({
                 }`}
               >
                 <Lock className="w-3 h-3" />
-                Denúncias Cidadãs ({filteredComplaints.length})
+                Relatos Anônimos ({filteredComplaints.length})
               </button>
             )}
           </div>
 
-          {/* Contextual Filters */}
+          {/* Contextual Filters & Quick Municipality Zoom */}
           <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center gap-1.5">
+              <Compass className="w-3.5 h-3.5 text-[#0B4F6C]" />
+              <select
+                aria-label="Dar zoom rápido em um município da bacia"
+                defaultValue=""
+                onChange={(e) => handleQuickZoomMunicipality(e.target.value)}
+                className="rounded-lg border border-[#AAD6E5] bg-[#EEF7FA] px-2.5 py-1.5 text-xs font-semibold text-[#0B4F6C] focus:border-[#0B4F6C] focus:outline-none"
+              >
+                <option value="">Zoom rápido: escolher município...</option>
+                {municipalities.map((m) => (
+                  <option key={m.id} value={m.slug}>
+                    {m.name}
+                    {m.isProvisional ? " (Provisório)" : ""}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             {showWaterLayer && (
               <div className="inline-flex items-center gap-1.5">
                 <Filter className="w-3.5 h-3.5 text-slate-400" />
@@ -317,15 +347,14 @@ export function PublicDashboardClient({
               </select>
             )}
 
-            {/* Restricted complaint filter ONLY when authenticated & layer active */}
             {user && showComplaintsLayer && (
               <select
-                aria-label="Filtrar denúncias por status"
+                aria-label="Filtrar relatos por status"
                 value={complaintStatusFilter}
                 onChange={(e) => setComplaintStatusFilter(e.target.value)}
                 className="rounded-lg border border-purple-300 bg-purple-50 px-2.5 py-1.5 text-xs font-medium text-purple-900 focus:border-purple-600 focus:outline-none"
               >
-                <option value="ALL">Todas as denúncias</option>
+                <option value="ALL">Todos os relatos</option>
                 {Object.entries(COMPLAINT_STATUS_LABELS).map(([k, label]) => (
                   <option key={k} value={k}>
                     {label}
@@ -336,7 +365,7 @@ export function PublicDashboardClient({
           </div>
         </div>
 
-        {/* Interactive Leaflet Map */}
+        {/* RN -> Basin Interactive Leaflet Map */}
         <BasinMap
           municipalities={municipalities}
           points={filteredPoints}
@@ -345,6 +374,7 @@ export function PublicDashboardClient({
           showSanitationLayer={showSanitationLayer}
           showComplaintsLayer={Boolean(user && showComplaintsLayer)}
           sanitationMetric={sanitationMetric}
+          initialMapView="rn"
           selectedPointId={selection?.type === "point" ? selection.point.id : null}
           selectedMunicipalityId={
             selection?.type === "municipality" ? selection.municipality.id : null
@@ -360,8 +390,8 @@ export function PublicDashboardClient({
 
         <p className="text-[11px] text-slate-500 flex flex-wrap items-center justify-between gap-2">
           <span>
-            Clique em um ponto numerado para visualizar laudos e série histórica, ou em um
-            município para inspecionar Censo 2022 e SINISA 2024.
+            Clique na <strong>Bacia do Rio Ceará-Mirim</strong> no mapa do RN (ou escolha um
+            município acima) para dar zoom nos rios, açude e estações monitoradas.
           </span>
           <span className="text-amber-700 font-medium">
             Nota: Lajes consta como inclusão provisória — validar com CBH-CM/IGARN.
@@ -369,14 +399,27 @@ export function PublicDashboardClient({
         </p>
       </section>
 
-      {/* Sanitation Charts & 16-Municipality Civic Table */}
+      {/* Inovação 1: Detetive Hídrico & Ranking de Prioridade de Ação (IPA) */}
+      <WaterDetectivePanel
+        points={points}
+        municipalities={municipalities}
+        onInvestigatePoint={(pt) => {
+          handleSelectPoint(pt);
+          window.scrollTo({ top: 180, behavior: "smooth" });
+        }}
+      />
+
+      {/* Inovação 2: Simulador Interativo "E se o Saneamento Melhorasse?" */}
+      <SanitationSimulator municipalities={municipalities} points={points} />
+
+      {/* Comparative Sanitation Charts & 16-Municipality Table */}
       <SanitationCharts
         summary={summary}
         municipalities={municipalities}
         onSelectMunicipality={handleSelectMunicipality}
       />
 
-      {/* Side Drawer for Point / Municipality / Restricted Complaint */}
+      {/* Side Drawer with Water Detective + 26 CONAMA Parameters + Sanitation */}
       <DetailDrawer
         selection={selection}
         allPoints={points}

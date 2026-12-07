@@ -8,11 +8,11 @@ const moderateSchema = z.object({
     "RECEBIDA",
     "EM_ANALISE",
     "VALIDADA",
-    "DESCONTO_LIBERADO",
+    "ACAO_ENCAMINHADA",
     "INDEFERIDA",
   ]),
   technicalOpinion: z.string().max(1000).optional(),
-  discountAmountBRL: z.number().min(0).max(500).optional(),
+  actionTaken: z.string().max(1000).optional(),
 });
 
 export async function PATCH(
@@ -38,7 +38,7 @@ export async function PATCH(
       (!parsed.data.technicalOpinion || parsed.data.technicalOpinion.trim().length < 10)
     ) {
       return NextResponse.json(
-        { error: "Informe uma justificativa técnica (mín. 10 caracteres) para indeferir." },
+        { error: "Informe uma justificativa técnica (mín. 10 caracteres) para arquivar." },
         { status: 400 }
       );
     }
@@ -47,7 +47,7 @@ export async function PATCH(
     return NextResponse.json({ complaint: updated });
   } catch (err: unknown) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Erro ao moderar denúncia." },
+      { error: err instanceof Error ? err.message : "Erro ao moderar relato." },
       { status: 400 }
     );
   }

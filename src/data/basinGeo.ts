@@ -1,8 +1,41 @@
 /**
- * Geometrias georreferenciadas simplificadas da Bacia Hidrográfica do Rio Ceará-Mirim (RN),
- * cobrindo o contorno da bacia, o traçado principal do Rio Ceará-Mirim e os 16 municípios.
- * Estruturado em GeoJSON padrão para fácil substituição futura por shapefiles oficiais (IGARN/IBGE).
+ * Geometrias georreferenciadas do Rio Grande do Norte e da Bacia Hidrográfica do Rio Ceará-Mirim (RN):
+ * - Contorno do Estado do RN (visão inicial contextual)
+ * - Contorno da Bacia Hidrográfica do Rio Ceará-Mirim
+ * - Calha principal do Rio Ceará-Mirim, principais afluentes e Açude Poço Branco
+ * - Polígonos dos 16 municípios da bacia
  */
+
+/** Contorno simplificado realista do Estado do Rio Grande do Norte (RN) */
+export const RN_STATE_OUTLINE_COORDS: [number, number][] = [
+  [-4.83, -37.25], // Tibau / divisa CE
+  [-4.96, -37.13], // Areia Branca
+  [-5.11, -36.64], // Macau
+  [-5.09, -36.05], // Guamaré / Galinhos
+  [-5.12, -35.63], // São Miguel do Gostoso
+  [-5.20, -35.46], // Touros
+  [-5.52, -35.25], // Maxaranguape
+  [-5.64, -35.23], // Foz Ceará-Mirim / Extremoz
+  [-5.79, -35.19], // Natal
+  [-5.97, -35.15], // Nísia Floresta
+  [-6.23, -35.04], // Tibau do Sul
+  [-6.37, -35.00], // Baía Formosa
+  [-6.49, -35.08], // Divisa PB litoral sul
+  [-6.47, -35.43], // Nova Cruz
+  [-6.28, -35.86], // Santa Cruz / Serra Caiada
+  [-6.48, -36.38], // Parelhas / Currais Novos
+  [-6.93, -36.93], // Equador / Jardim do Seridó
+  [-6.67, -37.26], // Caicó / São João do Sabugi
+  [-6.44, -37.65], // Patu / Alexandria
+  [-6.44, -38.18], // Marcelino Vieira
+  [-6.45, -38.48], // Luís Gomes / Venha-Ver
+  [-6.19, -38.52], // São Miguel
+  [-5.88, -38.30], // Pau dos Ferros / Pereiro
+  [-5.65, -37.82], // Apodi
+  [-5.35, -37.70], // Governador Dix-Sept Rosado
+  [-5.07, -37.55], // Baraúna / Mossoró
+  [-4.83, -37.25],
+];
 
 export const BASIN_OUTLINE_COORDS: [number, number][] = [
   [-5.61, -35.22],
@@ -24,7 +57,7 @@ export const BASIN_OUTLINE_COORDS: [number, number][] = [
   [-5.61, -35.22],
 ];
 
-/** Traçado principal aproximado do Rio Ceará-Mirim (da nascente em Angicos/Lajes até a foz em Extremoz/Barra do Rio) */
+/** Traçado principal do Rio Ceará-Mirim (das nascentes em Angicos/Lajes até a foz em Extremoz/Barra do Rio) */
 export const RIO_CEARA_MIRIM_COORDS: [number, number][] = [
   [-5.69, -36.62],
   [-5.70, -36.51],
@@ -34,26 +67,69 @@ export const RIO_CEARA_MIRIM_COORDS: [number, number][] = [
   [-5.67, -35.96],
   [-5.69, -35.84],
   [-5.65, -35.72],
-  [-5.62, -35.65],
-  [-5.62, -35.58],
-  [-5.64, -35.48],
-  [-5.63, -35.41],
-  [-5.65, -35.32],
-  [-5.64, -35.24],
+  [-5.62, -35.66], // Açude Poço Branco
+  [-5.62, -35.58], // Taipu
+  [-5.63, -35.48], // Vale / Usina S. Francisco
+  [-5.636, -35.42], // Ponte BR-406 Ceará-Mirim
+  [-5.643, -35.32], // Ponte BR-101
+  [-5.642, -35.24], // Foz Barra do Rio
 ];
 
-/** Afluente principal Riacho Água Azul / Riacho dos Ventos */
-export const RIO_TRIBUTARY_COORDS: [number, number][] = [
-  [-5.53, -35.82],
-  [-5.58, -35.76],
-  [-5.62, -35.66],
+/** Principais afluentes da Bacia do Rio Ceará-Mirim */
+export const BASIN_TRIBUTARIES: { name: string; coords: [number, number][] }[] = [
+  {
+    name: "Riacho Água Azul (João Câmara → Poço Branco)",
+    coords: [
+      [-5.52, -35.83],
+      [-5.55, -35.80],
+      [-5.59, -35.73],
+      [-5.62, -35.66],
+    ],
+  },
+  {
+    name: "Riacho dos Ventos (Caiçara → Jardim de Angicos)",
+    coords: [
+      [-5.77, -36.01],
+      [-5.73, -35.99],
+      [-5.67, -35.96],
+    ],
+  },
+  {
+    name: "Riacho dos Cachorros (Riachuelo → Bento Fernandes)",
+    coords: [
+      [-5.82, -35.83],
+      [-5.76, -35.82],
+      [-5.69, -35.83],
+    ],
+  },
+  {
+    name: "Sub-bacia Sudeste (Santa Maria / Ielmo Marinho → Taipu)",
+    coords: [
+      [-5.84, -35.69],
+      [-5.81, -35.56],
+      [-5.71, -35.57],
+      [-5.63, -35.58],
+    ],
+  },
+  {
+    name: "Riacho Pedra Preta (Noroeste → Calha Média)",
+    coords: [
+      [-5.54, -36.36],
+      [-5.58, -36.11],
+      [-5.66, -35.98],
+    ],
+  },
 ];
 
-/**
- * Gera um polígono municipal aproximado (hexágono orgânico) ao redor do centroide
- * de cada um dos 16 municípios para visualização temática (coroplética) no mapa.
- * Na integração futura com malha IBGE/IGARN, basta substituir este mapa por GeoJSON oficial.
- */
+/** Espelho d'água aproximado do Açude Poço Branco (estação CEA01) */
+export const ACUDE_POCO_BRANCO_POLYGON: [number, number][] = [
+  [-5.611, -35.676],
+  [-5.613, -35.656],
+  [-5.627, -35.652],
+  [-5.631, -35.668],
+  [-5.622, -35.680],
+];
+
 export const MUNICIPALITY_POLYGONS: Record<string, [number, number][]> = {
   angicos: [
     [-5.57, -36.70],

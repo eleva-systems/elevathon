@@ -380,18 +380,19 @@ async function runSeedIfEmpty(): Promise<void> {
     }
   }
 
-  // 5. 8 Denúncias simuladas em diferentes status
+  // 5. 8 Relatos anônimos simulados (ZERO PII — apenas protocolo + PIN secreto em hash)
   const now = Date.now();
   for (const c of SEED_COMPLAINTS) {
     const municipalityId = municipalityMap.get(c.municipalitySlug);
     if (!municipalityId) continue;
 
+    const pinHash = await hashPassword(c.accessPin);
     const createdAt = new Date(now - c.daysAgo * 86400_000);
     const historyRows: { status: string; note: string; changedByName: string; createdAt: Date }[] = [
       {
         status: "RECEBIDA",
-        note: "Denúncia registrada pelo canal público ÁguaClara CM com localização georreferenciada.",
-        changedByName: "Portal Público",
+        note: "Relato 100% anônimo registrado pelo canal Relato Protegido (sem dados pessoais).",
+        changedByName: "Portal Público Anônimo",
         createdAt,
       },
     ];
@@ -399,13 +400,13 @@ async function runSeedIfEmpty(): Promise<void> {
     if (c.status !== "RECEBIDA") {
       historyRows.push({
         status: "EM_ANALISE",
-        note: "Ocorrência encaminhada para triagem técnica e verificação geoespacial.",
+        note: "Ocorrência encaminhada para triagem técnica e cruzamento com estações da bacia.",
         changedByName: operatorUser.name,
         createdAt: new Date(createdAt.getTime() + 2 * 86400_000),
       });
     }
 
-    if (c.status === "VALIDADA" || c.status === "DESCONTO_LIBERADO") {
+    if (c.status === "VALIDADA" || c.status === "ACAO_ENCAMINHADA") {
       historyRows.push({
         status: "VALIDADA",
         note: c.technicalOpinion || "Ocorrência confirmada pela equipe técnica.",
@@ -414,10 +415,12 @@ async function runSeedIfEmpty(): Promise<void> {
       });
     }
 
-    if (c.status === "DESCONTO_LIBERADO") {
+    if (c.status === "ACAO_ENCAMINHADA") {
       historyRows.push({
-        status: "DESCONTO_LIBERADO",
-        note: `Crédito ambiental liberado (${c.discountCode}) — Programa Conta Clara CAERN/SAAE.`,
+        status: "ACAO_ENCAMINHADA",
+        note:
+          c.actionTaken ||
+          "Providência oficial encaminhada pelo CBH-CM (+50 pts comunitários para o município).",
         changedByName: adminUser.name,
         createdAt: new Date(createdAt.getTime() + 7 * 86400_000),
       });
@@ -426,7 +429,7 @@ async function runSeedIfEmpty(): Promise<void> {
     if (c.status === "INDEFERIDA") {
       historyRows.push({
         status: "INDEFERIDA",
-        note: c.technicalOpinion || "Ocorrência indeferida após avaliação técnica.",
+        note: c.technicalOpinion || "Ocorrência arquivada após avaliação técnica.",
         changedByName: operatorUser.name,
         createdAt: new Date(createdAt.getTime() + 4 * 86400_000),
       });
@@ -437,9 +440,7 @@ async function runSeedIfEmpty(): Promise<void> {
       update: {},
       create: {
         protocol: c.protocol,
-        reporterName: c.reporterName,
-        reporterCpf: c.reporterCpf,
-        reporterPhone: c.reporterPhone,
+        accessPinHash: pinHash,
         category: c.category,
         description: c.description,
         municipalityId,
@@ -448,12 +449,8 @@ async function runSeedIfEmpty(): Promise<void> {
         locationNote: c.locationNote,
         status: c.status,
         technicalOpinion: c.technicalOpinion ?? null,
-        discountCode: c.discountCode ?? null,
-        discountAmountBRL: c.discountAmountBRL ?? null,
-        discountReleasedAt:
-          c.status === "DESCONTO_LIBERADO"
-            ? new Date(createdAt.getTime() + 7 * 86400_000)
-            : null,
+        actionTaken: c.actionTaken ?? null,
+        communityPoints: c.communityPoints ?? 0,
         moderatedById: c.status !== "RECEBIDA" ? operatorUser.id : null,
         createdAt,
         history: {

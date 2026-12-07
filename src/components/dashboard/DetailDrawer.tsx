@@ -11,9 +11,9 @@ import {
   Activity,
   ExternalLink,
   ShieldAlert,
-  Phone,
-  User,
-  Award,
+  ShieldCheck,
+  FileCheck2,
+  Microscope,
   Loader2,
 } from "lucide-react";
 import {
@@ -38,14 +38,13 @@ import {
   WaterStatusBadge,
 } from "@/components/ui/Badges";
 import {
-  formatCpf,
-  formatCurrencyBRL,
   formatDateBR,
   formatDateTimeBR,
   formatLimitText,
   formatMeasuredValue,
   formatNumberBR,
 } from "@/lib/utils";
+import { analyzeWaterSignature } from "@/lib/waterDetective";
 
 export type DrawerSelection =
   | { type: "point"; point: MonitoringPointDTO }
@@ -129,6 +128,11 @@ export function DetailDrawer({
     if (selectedCategory === "ALL") return activeAnalysis.values;
     return activeAnalysis.values.filter((v) => v.category === selectedCategory);
   }, [activeAnalysis, selectedCategory]);
+
+  const detectiveHypotheses = useMemo(() => {
+    if (!activeAnalysis || !pointDetail) return [];
+    return analyzeWaterSignature(activeAnalysis, pointDetail.municipality);
+  }, [activeAnalysis, pointDetail]);
 
   const availableParams = useMemo(() => {
     if (!pointDetail) return [];
@@ -275,6 +279,47 @@ export function DetailDrawer({
                     <p className="text-sm text-slate-600 bg-slate-50 border border-slate-200 rounded-lg p-3">
                       {pointDetail.point.description}
                     </p>
+                  )}
+
+                  {/* Detetive Hídrico: Assinatura Química & Hipóteses Investigativas */}
+                  {detectiveHypotheses.length > 0 && (
+                    <section className="rounded-xl border border-[#AAD6E5] bg-[#EEF7FA]/70 p-4 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-xs font-extrabold uppercase tracking-wide text-[#0B4F6C] flex items-center gap-1.5">
+                          <Microscope className="w-4 h-4" />
+                          Detetive Hídrico — Hipóteses para o CBH-CM
+                        </h3>
+                        <span className="text-[10px] font-semibold text-slate-500">
+                          Apoio à investigação
+                        </span>
+                      </div>
+                      <div className="space-y-2">
+                        {detectiveHypotheses.map((h) => {
+                          const border =
+                            h.severity === "critico"
+                              ? "border-red-200 bg-red-50/90"
+                              : h.severity === "atencao"
+                                ? "border-amber-200 bg-amber-50/90"
+                                : h.severity === "positivo"
+                                  ? "border-emerald-200 bg-emerald-50/90"
+                                  : "border-sky-200 bg-white";
+                          return (
+                            <div
+                              key={h.id}
+                              className={`rounded-lg border p-3 text-xs space-y-1 ${border}`}
+                            >
+                              <p className="font-bold text-slate-900">{h.title}</p>
+                              <p className="text-slate-700 leading-snug">
+                                <strong>Evidência:</strong> {h.evidence}
+                              </p>
+                              <p className="text-slate-600 leading-snug">
+                                <strong>Ação sugerida:</strong> {h.recommendation}
+                              </p>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </section>
                   )}
 
                   {/* Measured Parameters Table with Campaign & Category Filter */}
@@ -644,14 +689,15 @@ export function DetailDrawer({
             </>
           )}
 
-          {/* RESTRICTED COMPLAINT DETAILS (AUTH ONLY) */}
+          {/* RESTRICTED ANONYMOUS REPORT DETAILS (AUTH ONLY — ZERO PII) */}
           {selection.type === "complaint" && (
             <>
-              <div className="rounded-xl border border-purple-200 bg-purple-50/60 p-3.5 text-xs text-purple-900 flex items-start gap-2">
-                <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-purple-700" />
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-3.5 text-xs text-emerald-950 flex items-start gap-2">
+                <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-emerald-700" />
                 <span>
-                  Visualização restrita a usuários autenticados. Dados pessoais do cidadão são
-                  protegidos conforme LGPD e nunca são exibidos no portal público.
+                  <strong>Relato 100% Anônimo (Visualização Técnica Restrita):</strong>{" "}
+                  nenhum dado pessoal do cidadão foi coletado. A camada de relatos no mapa
+                  aparece somente para usuários autenticados do CBH-CM.
                 </span>
               </div>
 
@@ -660,7 +706,7 @@ export function DetailDrawer({
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={selection.complaint.photoUrl}
-                    alt="Registro fotográfico da denúncia"
+                    alt="Registro fotográfico da ocorrência"
                     className="w-full max-h-60 object-cover"
                   />
                 </div>
@@ -683,25 +729,6 @@ export function DetailDrawer({
                 </p>
               </section>
 
-              <section className="rounded-xl border border-slate-200 p-4 space-y-2 bg-white">
-                <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">
-                  Dados do Denunciante (Acesso Restrito)
-                </h3>
-                <div className="text-sm space-y-1 text-slate-800">
-                  <p className="flex items-center gap-2">
-                    <User className="w-4 h-4 text-slate-400" />
-                    <strong>{selection.complaint.reporterName}</strong>
-                  </p>
-                  <p className="text-xs text-slate-600">
-                    CPF: <strong>{formatCpf(selection.complaint.reporterCpf)}</strong>
-                  </p>
-                  <p className="text-xs text-slate-600 flex items-center gap-1.5">
-                    <Phone className="w-3.5 h-3.5 text-slate-400" />
-                    {selection.complaint.reporterPhone}
-                  </p>
-                </div>
-              </section>
-
               {selection.complaint.technicalOpinion && (
                 <section className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-1">
                   <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">
@@ -713,18 +740,15 @@ export function DetailDrawer({
                 </section>
               )}
 
-              {selection.complaint.discountCode && (
-                <section className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 flex items-center gap-3">
-                  <Award className="w-7 h-7 text-emerald-600 shrink-0" />
-                  <div className="text-xs text-emerald-900">
-                    <p className="font-bold text-sm">Desconto Ambiental Liberado</p>
-                    <p>
-                      Cupom: <strong className="font-mono">{selection.complaint.discountCode}</strong>{" "}
-                      • Crédito:{" "}
-                      <strong>
-                        {formatCurrencyBRL(selection.complaint.discountAmountBRL ?? 25)}
-                      </strong>
+              {selection.complaint.actionTaken && (
+                <section className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 flex items-start gap-3">
+                  <FileCheck2 className="w-6 h-6 text-emerald-600 shrink-0 mt-0.5" />
+                  <div className="text-xs text-emerald-900 space-y-1">
+                    <p className="font-bold text-sm">
+                      Providência Encaminhada (+{selection.complaint.communityPoints} pts
+                      comunitários)
                     </p>
+                    <p>{selection.complaint.actionTaken}</p>
                   </div>
                 </section>
               )}
@@ -733,7 +757,8 @@ export function DetailDrawer({
                 href={`/admin?tab=denuncias&protocol=${selection.complaint.protocol}`}
                 className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#0B4F6C] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#094159] transition-colors"
               >
-                Moderar na Fila de Denúncias
+                <ShieldAlert className="w-4 h-4 text-[#01BAEF]" />
+                Moderar na Fila Técnica
                 <ExternalLink className="w-4 h-4" />
               </Link>
             </>

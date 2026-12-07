@@ -103,19 +103,20 @@ export interface DashboardSummaryDTO {
 }
 
 /**
- * Visão pública do protocolo — NUNCA expõe PII (nome, CPF, telefone).
+ * Visão pública do protocolo anônimo — ZERO dados pessoais existem no sistema.
  */
 export interface PublicComplaintTrackingDTO {
   protocol: string;
+  /** Retornado apenas no momento da criação para o cidadão anotar */
+  accessPin?: string;
   category: string;
   municipalityName: string;
   status: ComplaintStatus;
   createdAt: string;
   updatedAt: string;
   technicalOpinion: string | null;
-  discountCode: string | null;
-  discountAmountBRL: number | null;
-  discountReleasedAt: string | null;
+  actionTaken: string | null;
+  communityPoints: number;
   history: {
     status: ComplaintStatus;
     note: string;
@@ -125,13 +126,11 @@ export interface PublicComplaintTrackingDTO {
 
 /**
  * Visão completa restrita a usuários autenticados (TI_ADMIN / OPERADOR_CRUD).
+ * Mesmo na área restrita, não existe PII do cidadão (anonimato garantido por arquitetura).
  */
 export interface RestrictedComplaintDTO {
   id: string;
   protocol: string;
-  reporterName: string;
-  reporterCpf: string;
-  reporterPhone: string;
   category: string;
   description: string;
   photoUrl: string | null;
@@ -142,9 +141,8 @@ export interface RestrictedComplaintDTO {
   locationNote: string | null;
   status: ComplaintStatus;
   technicalOpinion: string | null;
-  discountCode: string | null;
-  discountAmountBRL: number | null;
-  discountReleasedAt: string | null;
+  actionTaken: string | null;
+  communityPoints: number;
   moderatedByName: string | null;
   createdAt: string;
   updatedAt: string;
@@ -154,6 +152,18 @@ export interface RestrictedComplaintDTO {
     note: string;
     changedByName: string;
     createdAt: string;
+  }[];
+}
+
+export interface CommunityImpactSummaryDTO {
+  totalValidatedActions: number;
+  totalCommunityPoints: number;
+  rankingByMunicipality: {
+    municipalityId: string;
+    municipalityName: string;
+    validatedCount: number;
+    actionsTakenCount: number;
+    points: number;
   }[];
 }
 

@@ -5,14 +5,13 @@ import dynamic from "next/dynamic";
 import {
   Map,
   List,
-  Award,
-  User,
-  Phone,
   MapPin,
   CheckCircle2,
   AlertCircle,
   Loader2,
   ShieldAlert,
+  ShieldCheck,
+  FileCheck2,
 } from "lucide-react";
 import {
   APP_CONFIG,
@@ -25,13 +24,13 @@ import type {
   RestrictedComplaintDTO,
 } from "@/services/dataRepository/types";
 import { ComplaintStatusBadge } from "@/components/ui/Badges";
-import { formatCpf, formatCurrencyBRL, formatDateTimeBR } from "@/lib/utils";
+import { formatDateTimeBR } from "@/lib/utils";
 
 const BasinMap = dynamic(() => import("@/components/map/BasinMap"), {
   ssr: false,
   loading: () => (
     <div className="h-[460px] rounded-xl border border-slate-200 bg-slate-100 flex items-center justify-center text-xs text-slate-500">
-      Carregando mapa restrito de denúncias...
+      Carregando mapa restrito de relatos...
     </div>
   ),
 });
@@ -91,9 +90,7 @@ export function ModerationTab({
     selected?.status || "EM_ANALISE"
   );
   const [opinion, setOpinion] = useState(selected?.technicalOpinion || "");
-  const [discountAmount, setDiscountAmount] = useState(
-    String(selected?.discountAmountBRL ?? APP_CONFIG.incentiveProgram.defaultDiscountBRL)
-  );
+  const [actionTaken, setActionTaken] = useState(selected?.actionTaken || "");
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(
     null
@@ -103,9 +100,7 @@ export function ModerationTab({
     setSelectedId(c.id);
     setNextStatus(c.status);
     setOpinion(c.technicalOpinion || "");
-    setDiscountAmount(
-      String(c.discountAmountBRL ?? APP_CONFIG.incentiveProgram.defaultDiscountBRL)
-    );
+    setActionTaken(c.actionTaken || "");
     setFeedback(null);
   };
 
@@ -122,19 +117,19 @@ export function ModerationTab({
         body: JSON.stringify({
           status: nextStatus,
           technicalOpinion: opinion,
-          discountAmountBRL: Number(discountAmount) || 25,
+          actionTaken,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setFeedback({ type: "err", msg: data.error || "Erro ao moderar denúncia." });
+        setFeedback({ type: "err", msg: data.error || "Erro ao moderar relato." });
         return;
       }
       setFeedback({
         type: "ok",
         msg:
-          data.complaint.status === "DESCONTO_LIBERADO"
-            ? `Desconto liberado! Cupom gerado: ${data.complaint.discountCode}.`
+          data.complaint.status === "ACAO_ENCAMINHADA"
+            ? `Ação registrada! +${data.complaint.communityPoints} pontos comunitários creditados para ${data.complaint.municipalityName}.`
             : `Protocolo ${data.complaint.protocol} atualizado para ${
                 COMPLAINT_STATUS_LABELS[data.complaint.status as ComplaintStatus]
               }.`,
@@ -155,8 +150,8 @@ export function ModerationTab({
           <div className="flex items-center gap-2 text-xs text-purple-900">
             <ShieldAlert className="w-4 h-4 text-purple-700" />
             <span>
-              <strong>Módulo Restrito (Autenticado):</strong> Fila de moderação integrada à
-              camada sigilosa do mapa ({filtered.length} ocorrência(s) filtrada(s)).
+              <strong>Módulo Restrito (Autenticado):</strong> Fila de moderação de relatos{" "}
+              <strong>100% anônimos</strong> ({filtered.length} ocorrência(s) filtrada(s)).
             </span>
           </div>
 
@@ -250,8 +245,8 @@ export function ModerationTab({
       {viewMode === "map" && (
         <div className="civic-card p-4 space-y-2">
           <p className="text-xs text-slate-500">
-            Clique em qualquer losango de denúncia no mapa para abrir o painel de moderação
-            abaixo.
+            Clique em qualquer losango de relato anônimo no mapa para abrir o painel de
+            moderação.
           </p>
           <BasinMap
             municipalities={municipalities}
@@ -261,6 +256,7 @@ export function ModerationTab({
             showSanitationLayer={false}
             showComplaintsLayer={true}
             sanitationMetric="sinisa2024AtendimentoRedePct"
+            initialMapView="basin"
             selectedComplaintId={selected?.id}
             onSelectPoint={() => {}}
             onSelectMunicipality={() => {}}
@@ -277,12 +273,12 @@ export function ModerationTab({
         {/* Queue List */}
         <div className="civic-card lg:col-span-5 overflow-hidden flex flex-col max-h-[680px]">
           <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 text-xs font-bold text-slate-700">
-            Fila de Ocorrências ({filtered.length})
+            Fila de Ocorrências Anônimas ({filtered.length})
           </div>
           <div className="divide-y divide-slate-100 overflow-y-auto">
             {filtered.length === 0 ? (
               <p className="p-6 text-center text-xs text-slate-500">
-                Nenhuma denúncia corresponde aos filtros selecionados.
+                Nenhum relato corresponde aos filtros selecionados.
               </p>
             ) : (
               filtered.map((c) => (
@@ -318,7 +314,7 @@ export function ModerationTab({
         <div className="civic-card lg:col-span-7 p-5 space-y-5">
           {!selected ? (
             <p className="text-sm text-slate-500 py-12 text-center">
-              Selecione uma denúncia na fila para inspecionar e moderar.
+              Selecione um relato na fila para inspecionar e moderar.
             </p>
           ) : (
             <>
@@ -335,7 +331,15 @@ export function ModerationTab({
                   </p>
                 </div>
                 <span className="text-xs text-slate-500">
-                  Recebida em {formatDateTimeBR(selected.createdAt)}
+                  Recebido em {formatDateTimeBR(selected.createdAt)}
+                </span>
+              </div>
+
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-900 flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
+                <span>
+                  <strong>Relato 100% Anônimo:</strong> nenhum dado pessoal do cidadão foi
+                  coletado, garantindo proteção total contra retaliações.
                 </span>
               </div>
 
@@ -361,7 +365,7 @@ export function ModerationTab({
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={selected.photoUrl}
-                    alt="Foto enviada pelo denunciante"
+                    alt="Registro fotográfico da ocorrência"
                     className="w-full max-h-60 object-cover"
                   />
                 </div>
@@ -380,47 +384,15 @@ export function ModerationTab({
                 </p>
               </div>
 
-              {/* Protected PII */}
-              <div className="rounded-xl border border-slate-200 p-3.5 bg-white grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-                <div className="flex items-center gap-1.5">
-                  <User className="w-4 h-4 text-[#0B4F6C]" />
+              {/* Official Action Taken if present */}
+              {selected.actionTaken && (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 flex items-start gap-3 text-xs text-emerald-900">
+                  <FileCheck2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
                   <div>
-                    <span className="text-[10px] uppercase text-slate-400 block">
-                      Denunciante
-                    </span>
-                    <strong className="text-slate-800">{selected.reporterName}</strong>
-                  </div>
-                </div>
-                <div>
-                  <span className="text-[10px] uppercase text-slate-400 block">CPF</span>
-                  <strong className="font-mono text-slate-800">
-                    {formatCpf(selected.reporterCpf)}
-                  </strong>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <Phone className="w-4 h-4 text-[#0B4F6C]" />
-                  <div>
-                    <span className="text-[10px] uppercase text-slate-400 block">
-                      WhatsApp / Fone
-                    </span>
-                    <strong className="text-slate-800">{selected.reporterPhone}</strong>
-                  </div>
-                </div>
-              </div>
-
-              {/* Discount Info if Released */}
-              {selected.discountCode && (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 flex items-center gap-3 text-xs text-emerald-900">
-                  <Award className="w-6 h-6 text-emerald-600 shrink-0" />
-                  <div>
-                    <p className="font-bold">Crédito Ambiental Liberado</p>
-                    <p>
-                      Cupom: <strong className="font-mono">{selected.discountCode}</strong> •
-                      Valor:{" "}
-                      <strong>
-                        {formatCurrencyBRL(selected.discountAmountBRL ?? 25)}
-                      </strong>
+                    <p className="font-bold">
+                      Providência Encaminhada (+{selected.communityPoints} pts comunitários)
                     </p>
+                    <p className="mt-0.5">{selected.actionTaken}</p>
                   </div>
                 </div>
               )}
@@ -431,41 +403,24 @@ export function ModerationTab({
                 className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-3"
               >
                 <h4 className="text-xs font-bold uppercase tracking-wide text-slate-700">
-                  Decisão &amp; Parecer Técnico
+                  Decisão Técnica &amp; Devolutiva de Impacto
                 </h4>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="civic-label">Novo Status</label>
-                    <select
-                      value={nextStatus}
-                      onChange={(e) => setNextStatus(e.target.value as ComplaintStatus)}
-                      className="civic-input text-xs"
-                    >
-                      <option value="RECEBIDA">Recebida</option>
-                      <option value="EM_ANALISE">Em análise</option>
-                      <option value="VALIDADA">Validada</option>
-                      <option value="DESCONTO_LIBERADO">
-                        Desconto liberado (gera cupom CAERN/SAAE)
-                      </option>
-                      <option value="INDEFERIDA">Indeferida (exige justificativa)</option>
-                    </select>
-                  </div>
-
-                  {nextStatus === "DESCONTO_LIBERADO" && (
-                    <div>
-                      <label className="civic-label">Valor do Crédito Simulado (R$)</label>
-                      <input
-                        type="number"
-                        step="0.5"
-                        min="5"
-                        max="200"
-                        value={discountAmount}
-                        onChange={(e) => setDiscountAmount(e.target.value)}
-                        className="civic-input text-xs"
-                      />
-                    </div>
-                  )}
+                <div>
+                  <label className="civic-label">Novo Status</label>
+                  <select
+                    value={nextStatus}
+                    onChange={(e) => setNextStatus(e.target.value as ComplaintStatus)}
+                    className="civic-input text-xs"
+                  >
+                    <option value="RECEBIDA">Recebida (Anônima)</option>
+                    <option value="EM_ANALISE">Em triagem técnica</option>
+                    <option value="VALIDADA">Validada em campo (+30 pts coletivos)</option>
+                    <option value="ACAO_ENCAMINHADA">
+                      Ação / Ofício encaminhado (+50 pts coletivos)
+                    </option>
+                    <option value="INDEFERIDA">Arquivada / Não confirmada</option>
+                  </select>
                 </div>
 
                 <div>
@@ -477,10 +432,25 @@ export function ModerationTab({
                     rows={3}
                     value={opinion}
                     onChange={(e) => setOpinion(e.target.value)}
-                    placeholder="Descreva o resultado da vistoria, providências ou motivo da decisão..."
+                    placeholder="Descreva o cruzamento técnico, vistoria ou conclusão..."
                     className="civic-input text-xs"
                   />
                 </div>
+
+                {(nextStatus === "ACAO_ENCAMINHADA" || nextStatus === "VALIDADA") && (
+                  <div>
+                    <label className="civic-label">
+                      Providência Oficial Encaminhada (Ex.: Ofício IDEMA/IGARN, Coleta Extraordinária)
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={actionTaken}
+                      onChange={(e) => setActionTaken(e.target.value)}
+                      placeholder="Ex.: Ofício encaminhado ao IDEMA + coleta extraordinária agendada no ponto próximo..."
+                      className="civic-input text-xs"
+                    />
+                  </div>
+                )}
 
                 <div className="flex justify-end">
                   <button
@@ -493,9 +463,7 @@ export function ModerationTab({
                     ) : (
                       <CheckCircle2 className="w-3.5 h-3.5 text-[#01BAEF]" />
                     )}
-                    {nextStatus === "DESCONTO_LIBERADO"
-                      ? "Salvar e Liberar Crédito na Conta de Água"
-                      : "Atualizar Status da Denúncia"}
+                    Salvar Moderação e Atualizar Protocolo
                   </button>
                 </div>
               </form>

@@ -1,16 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { dataRepository } from "@/services/dataRepository";
-import { cleanDigits, isValidCpf } from "@/lib/utils";
 import { isPointWithinBasin } from "@/data/basinGeo";
 import { APP_CONFIG } from "@/config/app";
 
 const createComplaintSchema = z.object({
-  reporterName: z.string().min(3, "Informe seu nome completo"),
-  reporterCpf: z.string().refine((v) => isValidCpf(v), "CPF inválido"),
-  reporterPhone: z
-    .string()
-    .refine((v) => cleanDigits(v).length >= 10, "Informe um telefone/WhatsApp válido"),
   category: z.enum(APP_CONFIG.complaintCategories),
   description: z.string().min(15, "Descreva a ocorrência com pelo menos 15 caracteres"),
   photoUrl: z
@@ -25,8 +19,8 @@ const createComplaintSchema = z.object({
 });
 
 /**
- * Rota pública EXCLUSIVAMENTE para envio de denúncia (POST).
- * GET não é exposto aqui para impedir qualquer vazamento de denúncias ou PII.
+ * Rota pública EXCLUSIVAMENTE para envio de relato 100% anônimo (POST).
+ * Nenhum dado pessoal (nome, CPF, telefone) é aceito ou armazenado.
  */
 export async function POST(request: Request) {
   try {
@@ -48,10 +42,7 @@ export async function POST(request: Request) {
       );
     }
 
-    if (
-      parsed.data.photoUrl &&
-      !parsed.data.photoUrl.startsWith("data:image/")
-    ) {
+    if (parsed.data.photoUrl && !parsed.data.photoUrl.startsWith("data:image/")) {
       return NextResponse.json(
         { error: "Formato de foto inválido. Envie uma imagem JPG, PNG ou WebP." },
         { status: 400 }
@@ -61,9 +52,9 @@ export async function POST(request: Request) {
     const tracking = await dataRepository.createPublicComplaint(parsed.data);
     return NextResponse.json({ tracking }, { status: 201 });
   } catch (error) {
-    console.error("Error submitting complaint:", error);
+    console.error("Error submitting anonymous report:", error);
     return NextResponse.json(
-      { error: "Não foi possível registrar a denúncia. Tente novamente." },
+      { error: "Não foi possível registrar o relato. Tente novamente." },
       { status: 500 }
     );
   }
