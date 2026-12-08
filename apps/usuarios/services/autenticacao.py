@@ -9,9 +9,13 @@ from apps.usuarios.models import Operador
 class CredenciaisInvalidasError(ValidationError):
     """Lançada quando e-mail ou senha não conferem (mensagem genérica)."""
 
+    status_code = 401
+
 
 class ContaInativaError(ValidationError):
     """Lançada quando a senha confere, mas a conta está inativa ou excluída."""
+
+    status_code = 403
 
 
 def autenticar_operador(*, email: str, senha: str) -> Operador:
