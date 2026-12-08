@@ -193,26 +193,30 @@ class ColetasCrudServiceTestCase(TestCase):
         self.assertIn("parametros_abaixo_lq", erros)
 
     def test_editar_coleta_atualiza_campos_limpa_parametro_e_registra_editor(self):
+        from django.core.management import call_command
+
+        call_command("loaddata", "conama_357_2005_classe2", verbosity=0)
+
         coleta = cadastrar_coleta(
             zona_coleta=self.zona_1,
             responsavel=self.responsavel,
             data_hora=timezone.now(),
             latitude=-5.621,
             longitude=-35.482,
-            parametros={"ph": 7.0, "turbidez": 12.0},
+            parametros={"ph": 5.0, "turbidez": 12.0},
         )
+        self.assertEqual(coleta.status_qualidade, StatusQualidade.CRITICO)
 
         editada = editar_coleta(
             coleta=coleta,
             editada_por=self.editor,
             zona_coleta=self.zona_2,
-            parametros={"ph": 6.8, "turbidez": None},
-            calcular_status_fn=lambda _: StatusQualidade.BOM,
+            parametros={"ph": 7.2, "turbidez": None},
         )
 
         self.assertEqual(editada.zona_coleta, self.zona_2)
         self.assertEqual(editada.editada_por, self.editor)
-        self.assertEqual(editada.ph, 6.8)
+        self.assertEqual(editada.ph, 7.2)
         self.assertIsNone(editada.turbidez)
         self.assertEqual(editada.status_qualidade, StatusQualidade.BOM)
 

@@ -3,7 +3,6 @@
 Independentes de HTTP; não importam `denuncias` nem `painel`.
 """
 
-from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 
@@ -15,6 +14,7 @@ from apps.coletas.models import (
     StatusQualidade,
 )
 from apps.coletas.services.protocolos import gerar_protocolo_coleta
+from apps.coletas.services.qualidade import calcular_status_qualidade
 from apps.coletas.services.validacao import (
     SET_PARAMETROS_COLETA,
     validar_parametros_e_coordenadas,
@@ -39,7 +39,6 @@ def cadastrar_coleta(
     protocolo: str | None = None,
     exigir_coordenadas: bool = False,
     is_demonstrativo: bool = False,
-    calcular_status_fn: Callable[[Coleta], str] | None = None,
 ) -> Coleta:
     """Cadastra uma nova coleta validando faixas, coordenadas e unicidade de protocolo."""
     if zona_coleta is None:
@@ -87,8 +86,7 @@ def cadastrar_coleta(
         exigir_coordenadas=exigir_coordenadas,
     )
 
-    if calcular_status_fn is not None:
-        coleta.status_qualidade = calcular_status_fn(coleta)
+    coleta.status_qualidade = calcular_status_qualidade(coleta)
 
     if not protocolo_automatico:
         coleta.save()
@@ -120,7 +118,6 @@ def editar_coleta(
     parametros: dict[str, Any] | None = None,
     parametros_abaixo_lq: Any = _NAO_INFORMADO,
     exigir_coordenadas: bool = False,
-    calcular_status_fn: Callable[[Coleta], str] | None = None,
 ) -> Coleta:
     """Edita uma coleta existente, revalida campos, recalcula status e registra auditoria."""
     if coleta.is_excluido:
@@ -166,8 +163,7 @@ def editar_coleta(
     )
 
     coleta.editada_por = editada_por
-    if calcular_status_fn is not None:
-        coleta.status_qualidade = calcular_status_fn(coleta)
+    coleta.status_qualidade = calcular_status_qualidade(coleta)
 
     coleta.save()
     return coleta

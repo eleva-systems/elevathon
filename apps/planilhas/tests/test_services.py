@@ -284,6 +284,10 @@ class PlanilhasModeloEExportacaoTestCase(TestCase):
         self.assertEqual(neutralizar_celula_texto("Ceará-Mirim"), "Ceará-Mirim")
 
     def test_exportacao_xlsx_csv_filtros_e_ida_e_volta_exportar_importar(self):
+        from django.core.management import call_command
+
+        call_command("loaddata", "conama_357_2005_classe2", verbosity=0)
+
         coleta_ativa = cadastrar_coleta(
             zona_coleta=self.zona,
             responsavel=self.tecnico,
@@ -300,14 +304,12 @@ class PlanilhasModeloEExportacaoTestCase(TestCase):
                 "teor_oleos_graxas": False,
             },
             parametros_abaixo_lq={"chumbo_total": "<0,01", "mercurio_total": "<LD"},
-            calcular_status_fn=lambda _: StatusQualidade.BOM,
         )
         coleta_excluida = cadastrar_coleta(
             zona_coleta=self.zona,
             responsavel=self.tecnico,
             data_hora=timezone.make_aware(datetime(2026, 12, 2, 10, 15)),
             parametros={"ph": 5.0},
-            calcular_status_fn=lambda _: StatusQualidade.CRITICO,
         )
         excluir_coleta(coleta=coleta_excluida)
 
