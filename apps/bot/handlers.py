@@ -228,8 +228,13 @@ async def tratar_erro(update: object, context: ContextTypes.DEFAULT_TYPE) -> Non
             )
 
 
-def montar_aplicacao(token: str) -> Application:
-    aplicacao = Application.builder().token(token).build()
+def montar_aplicacao(token: str, *, webhook: bool = False) -> Application:
+    """Monta a Application do bot. Com `webhook=True` não há Updater (sem polling):
+    os updates chegam pela view `apps.bot.views.webhook_telegram`."""
+    construtor = Application.builder().token(token)
+    if webhook:
+        construtor = construtor.updater(None)
+    aplicacao = construtor.build()
     # Só mensagens novas: edições (texto corrigido, localização ao vivo) não avançam a conversa.
     mensagem_nova = filters.UpdateType.MESSAGE
     texto_livre = mensagem_nova & filters.TEXT & ~filters.COMMAND

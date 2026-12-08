@@ -96,6 +96,7 @@ Django 5.2.8+ é o LTS vigente com suporte ao Python 3.14; DRF fornece serializa
 
 - Dependências fixadas em `requirements.txt` sem bibliotecas extras fora do escopo (sem `shapely`, GeoJSON, PDF ou bot nesta rodada).
 - `DEFAULT_PERMISSION_CLASSES` configurado como `IsAuthenticated` (default deny); endpoints públicos declaram `AllowAny` explicitamente.
+- Atualização (deploy): SQLite continua no desenvolvimento e nos testes; em produção o banco é PostgreSQL (ver "Deploy no Render").
 
 ## Arquitetura modular de apps e direção de dependências
 
@@ -256,7 +257,7 @@ Reaproveita integralmente as validações, o protocolo e o anonimato do registro
 ### Consequências
 
 - Nova dependência em `requirements.txt`.
-- O bot roda como processo separado do servidor web.
+- O bot roda como processo separado do servidor web em desenvolvimento. Em produção roda por webhook dentro do serviço web (ver "Deploy no Render").
 - Quando o usuário não envia localização, o bot pede o local aproximado em texto, pois `local_descritivo` é obrigatório.
 
 ## Traçado do Rio Ceará-Mirim em GeoJSON estático
@@ -307,3 +308,33 @@ Mantém a avaliação CONAMA e o semáforo existentes como única fonte de verda
 ### Consequências
 
 - Clientes da API devem considerar `agrupamento_serie` ao rotular a série.
+
+## Deploy no Render
+
+- **Data:** 08/12/2026
+- **Status:** aceita
+
+### Contexto
+
+A plataforma precisa de uma URL pública para o pitch. O padrão da disciplina (gist de deploy Django no Render) usa Blueprint `render.yaml`, `build.sh`, settings divididos, Gunicorn, WhiteNoise, PostgreSQL via `DATABASE_URL` e Cloudinary para mídia. O plano gratuito do Render não tem *background worker*, dorme após 15 minutos sem acesso e tem 512 MB de RAM.
+
+### Decisão
+
+1. Settings divididos em `config/settings/base.py`, `development.py` (padrão do `manage.py` e dos testes, SQLite) e `production.py` (`wsgi.py`/`asgi.py`). Em produção: `SECRET_KEY` obrigatória, `ALLOWED_HOSTS` a partir de `RENDER_EXTERNAL_HOSTNAME`, PostgreSQL via `dj-database-url`, HTTPS com HSTS e cookies seguros.
+2. Um único serviço web serve a API e o React: o `build.sh` gera `frontend/dist`, o WhiteNoise serve esses arquivos (`WHITENOISE_ROOT`) e os estáticos do Django, e uma rota final devolve o `index.html` para as rotas da SPA. Assim sessão e CSRF continuam no mesmo domínio, sem CORS.
+3. Mídia no Cloudinary via `STORAGES["default"]` (`django-cloudinary-storage`), pois o disco do Render é apagado a cada deploy. No Django 5.2 não existem mais `DEFAULT_FILE_STORAGE` e `STATICFILES_STORAGE`.
+4. Bot do Telegram por webhook no próprio serviço (`POST /api/v1/bot/webhook/`, protegido pelo `secret_token`), registrado por `python manage.py bot_webhook` no start. Servidor ASGI (Gunicorn com `UvicornWorker`) e `WEB_CONCURRENCY=1`, porque o estado das conversas fica em memória e o cliente HTTP do bot fica preso ao event loop.
+5. Dependências só do deploy em `requirements_render.txt`. `seed_demo` roda no build só se `SEED_DEMO_ADMIN_PASSWORD` e `SEED_DEMO_TECNICO_PASSWORD` estiverem definidas, para nunca imprimir senha gerada no log. Segredos (`TELEGRAM_BOT_TOKEN`, Cloudinary, senhas do seed) usam `sync: false` e são preenchidos no painel.
+
+### Justificativa
+
+Segue o padrão da disciplina e cabe no plano gratuito: sem worker pago, o webhook acorda o serviço quando chega mensagem. Um só serviço evita CORS e um segundo deploy para o frontend.
+
+### Consequências
+
+- Novos arquivos `render.yaml`, `build.sh` e `requirements_render.txt`; o `build.sh` baixa Node 22 se o ambiente não tiver Node 20+.
+- Comandos locais não precisam mais de `DJANGO_DEBUG=true`.
+- Rodar o bot por polling com o mesmo token apaga o webhook de produção; o desenvolvimento deve usar outro bot ou rodar `bot_webhook` depois.
+- A primeira mensagem ao bot após o serviço dormir pode levar cerca de 1 minuto (o Telegram reenvia o update).
+- O PostgreSQL gratuito do Render expira em 30 dias; o histórico do bot em memória se perde a cada reinício.
+- Testes rodam em SQLite; a suíte também foi validada contra PostgreSQL 16.

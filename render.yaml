@@ -1,0 +1,46 @@
+# Blueprint do Render (padrão do gist da disciplina). Segredos com `sync: false` são
+# preenchidos no painel na criação do Blueprint e nunca vão para o repositório.
+databases:
+  - name: aguas-claras-db
+    plan: free
+    databaseName: aguas_claras
+    user: aguas_claras
+
+services:
+  - type: web
+    name: aguas-claras
+    runtime: python
+    plan: free
+    buildCommand: "./build.sh"
+    # Registra o webhook do bot (só avisa se falhar) e sobe o ASGI com 1 worker: o estado
+    # das conversas do bot fica na memória do processo.
+    startCommand: "python manage.py bot_webhook && python -m gunicorn config.asgi:application -k uvicorn.workers.UvicornWorker"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.3
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings.production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: aguas-claras-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: WEB_CONCURRENCY
+        value: 1
+      - key: TELEGRAM_WEBHOOK_SECRET
+        generateValue: true
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: SEED_DEMO_ADMIN_PASSWORD
+        sync: false
+      - key: SEED_DEMO_TECNICO_PASSWORD
+        sync: false

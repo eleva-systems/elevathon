@@ -1,34 +1,14 @@
-"""Configurações principais do projeto ÁguaClara CM."""
+"""Settings comuns a todos os ambientes do Águas Claras.
 
+Cada ambiente define DEBUG, SECRET_KEY, ALLOWED_HOSTS, DATABASES e STORAGES:
+`development.py` (padrão do `manage.py` e dos testes) e `production.py` (Render).
+"""
+
+import hashlib
 import os
-import secrets
-import sys
 from pathlib import Path
 
-from django.core.exceptions import ImproperlyConfigured
-
-BASE_DIR = Path(__file__).resolve().parent.parent
-
-DEBUG = os.environ.get("DJANGO_DEBUG", "false").lower() in {"1", "true", "yes"}
-TESTING = "pytest" in sys.modules or "test" in sys.argv
-_COMANDOS_CLI_SEGUROS = {"check", "makemigrations", "migrate", "seed_demo", "showmigrations"}
-_USANDO_CLI_SEGURO = len(sys.argv) > 1 and sys.argv[1] in _COMANDOS_CLI_SEGUROS
-
-_secret_key = os.environ.get("DJANGO_SECRET_KEY")
-if not _secret_key:
-    if DEBUG or TESTING or _USANDO_CLI_SEGURO:
-        _secret_key = secrets.token_urlsafe(50)
-    else:
-        raise ImproperlyConfigured(
-            "DJANGO_SECRET_KEY deve ser definida no ambiente quando DJANGO_DEBUG=false."
-        )
-SECRET_KEY = _secret_key
-
-ALLOWED_HOSTS = [
-    host.strip()
-    for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
-    if host.strip()
-]
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -78,13 +58,6 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / os.environ.get("DJANGO_SQLITE_PATH", "db.sqlite3"),
-    }
-}
-
 AUTH_USER_MODEL = "usuarios.Operador"
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -108,18 +81,20 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / os.environ.get("DJANGO_MEDIA_ROOT", "media")
 
+# Build do React (`npm run build`). Em produção o WhiteNoise serve os arquivos e o Django
+# devolve o index.html para as rotas da SPA; em desenvolvimento quem serve é o Vite.
+FRONTEND_DIST = BASE_DIR / "frontend" / "dist"
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# Sessão e CSRF compatíveis com proxy de desenvolvimento do React (sem CORS).
+# Sessão e CSRF no mesmo domínio do React (proxy do Vite em dev, mesmo serviço em produção).
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SAMESITE = "Lax"
-if not DEBUG and not TESTING:
-    SESSION_COOKIE_SECURE = True
-    CSRF_COOKIE_SECURE = True
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
@@ -137,3 +112,12 @@ REST_FRAMEWORK = {
         "denuncia_publica": os.environ.get("THROTTLE_DENUNCIA_PUBLICA", "10/hour"),
     },
 }
+
+# Bot do Telegram. Sem token, o bot fica desligado (o webhook responde 404).
+TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+# O Telegram só aceita [A-Za-z0-9_-] no segredo do webhook; o hash normaliza qualquer valor
+# gerado pelo Render (que pode conter "+", "/" e "=").
+_segredo_webhook = os.environ.get("TELEGRAM_WEBHOOK_SECRET", "")
+TELEGRAM_WEBHOOK_SECRET = (
+    hashlib.sha256(_segredo_webhook.encode()).hexdigest() if _segredo_webhook else ""
+)
