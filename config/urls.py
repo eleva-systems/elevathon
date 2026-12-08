@@ -10,6 +10,7 @@ from django.urls import include, path
 
 urlpatterns = [
     path("api/v1/", include("apps.usuarios.urls")),
+    path("api/v1/", include("apps.territorio.urls")),
 ]
 
 if settings.DEBUG:
