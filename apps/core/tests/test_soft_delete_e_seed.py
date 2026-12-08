@@ -5,7 +5,13 @@ from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.utils import timezone
 
-from apps.coletas.models import ClasseConama, Coleta, LimiteReferencia, StatusQualidade
+from apps.coletas.models import (
+    ClasseConama,
+    Coleta,
+    LimiteReferencia,
+    RegraUsoAgua,
+    StatusQualidade,
+)
 from apps.coletas.services import calcular_status_qualidade
 from apps.denuncias.models import CategoriaDenuncia, Denuncia, HistoricoStatus
 from apps.territorio.models import Municipio, ZonaColeta
@@ -103,11 +109,20 @@ class SeedDemoTestCase(TestCase):
         self.assertEqual(Coleta.objects.count(), 30)
         self.assertEqual(Denuncia.objects.count(), 6)
         self.assertGreaterEqual(HistoricoStatus.objects.count(), 6)
-        self.assertEqual(LimiteReferencia.objects.count(), 20)
+        self.assertEqual(LimiteReferencia.objects.count(), 60)
         self.assertEqual(
-            LimiteReferencia.objects.exclude(classe_conama=ClasseConama.CLASSE_2).count(),
-            0,
+            LimiteReferencia.objects.filter(classe_conama=ClasseConama.CLASSE_1).count(),
+            20,
         )
+        self.assertEqual(
+            LimiteReferencia.objects.filter(classe_conama=ClasseConama.CLASSE_2).count(),
+            20,
+        )
+        self.assertEqual(
+            LimiteReferencia.objects.filter(classe_conama=ClasseConama.CLASSE_3).count(),
+            20,
+        )
+        self.assertEqual(RegraUsoAgua.objects.count(), 4)
 
         # Toda coleta da seed deve refletir exatamente o cálculo do service qualidade.py
         statuses_encontrados = set()
@@ -125,7 +140,7 @@ class SeedDemoTestCase(TestCase):
         )
 
         municipio = Municipio.objects.first()
-        self.assertIsNone(municipio.codigo_ibge)
+        self.assertEqual(municipio.codigo_ibge, "2402600")
         self.assertTrue(municipio.is_demonstrativo)
         for zona in ZonaColeta.objects.all():
             self.assertIsNotNone(zona.latitude)
@@ -139,4 +154,5 @@ class SeedDemoTestCase(TestCase):
         self.assertEqual(ZonaColeta.objects.count(), 3)
         self.assertEqual(Coleta.objects.count(), 30)
         self.assertEqual(Denuncia.objects.count(), 6)
-        self.assertEqual(LimiteReferencia.objects.count(), 20)
+        self.assertEqual(LimiteReferencia.objects.count(), 60)
+        self.assertEqual(RegraUsoAgua.objects.count(), 4)

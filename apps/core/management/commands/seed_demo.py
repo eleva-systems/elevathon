@@ -1,8 +1,8 @@
 """Management command idempotente para popular dados demonstrativos do ÁguaClara CM.
 
 Todos os registros demonstrativos são marcados com `is_demonstrativo=True`.
-Carrega a fixture CONAMA 357/2005 Classe 2 (água doce) e recalcula os status via service.
-Não inventa `codigo_ibge` nem limites das Classes 1 e 3.
+Carrega as fixtures oficiais CONAMA 357/2005 (Classes 1, 2 e 3 + RegraUsoAgua) e
+recalcula o `status_qualidade` das coletas via service.
 """
 
 import os
@@ -38,6 +38,7 @@ class Command(BaseCommand):
     @transaction.atomic
     def handle(self, *args, **options) -> None:
         call_command("loaddata", "conama_357_2005_classe2", verbosity=0)
+        call_command("loaddata", "conama_357_2005_classes_1_3", verbosity=0)
 
         grupo_admin, _ = Group.objects.get_or_create(name=GRUPO_ADMINISTRADOR)
         grupo_tecnico, _ = Group.objects.get_or_create(name=GRUPO_TECNICO)
@@ -116,15 +117,17 @@ class Command(BaseCommand):
         return admin_user, tecnico_user
 
     def _criar_territorio(self) -> list[ZonaColeta]:
-        # codigo_ibge mantido nulo propositalmente até validação oficial com CBH-CM/IGARN.
         municipio, _ = Municipio.objects.get_or_create(
             nome="Ceará-Mirim",
             uf="RN",
             defaults={
-                "codigo_ibge": None,
+                "codigo_ibge": "2402600",
                 "is_demonstrativo": True,
             },
         )
+        if municipio.codigo_ibge != "2402600":
+            municipio.codigo_ibge = "2402600"
+            municipio.save(update_fields=["codigo_ibge"])
 
         definicoes_zonas = [
             (
