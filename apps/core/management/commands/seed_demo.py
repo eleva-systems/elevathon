@@ -38,7 +38,7 @@ SEMANA_DEPOIS_CENTRO = 2
 class Command(BaseCommand):
     help = (
         f"Popula dados demonstrativos idempotentes para {NOME_PROJETO} "
-        "(grupos, operadores, território, 39 coletas semanais dos últimos 90 dias e denúncias)."
+        "(grupos, operadores, território, 39 coletas semanais dos últimos 90 dias e relatos)."
     )
 
     @transaction.atomic
@@ -59,7 +59,7 @@ class Command(BaseCommand):
             self.style.SUCCESS(
                 f"Seed demonstrativo concluído para {NOME_PROJETO}: "
                 f"2 operadores, {len(zonas)} zonas, {len(coletas)} coletas (status recalculado "
-                f"via CONAMA Classe 2) e {len(denuncias)} denúncias "
+                f"via CONAMA Classe 2) e {len(denuncias)} relatos "
                 "(todos marcados como dado demonstrativo)."
             )
         )
@@ -340,7 +340,7 @@ class Command(BaseCommand):
                     (
                         StatusDenuncia.RECEBIDA,
                         StatusDenuncia.EM_ANALISE,
-                        "Denúncia triada para vistoria de campo.",
+                        "Relato triado para vistoria de campo.",
                         1,
                     ),
                 ],

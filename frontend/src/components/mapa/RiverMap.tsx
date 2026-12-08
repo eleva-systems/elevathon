@@ -374,7 +374,7 @@ export function RiverMap({
           if (exibeDen && zona.denuncias) {
             linhasPopup.push(
               `<div style="padding:6px 8px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:12px">`,
-              `<strong>Denúncias públicas na zona:</strong> ${zona.denuncias.total_denuncias}`,
+              `<strong>Relatos públicos na zona:</strong> ${zona.denuncias.total_denuncias}`,
               `<div style="font-size:11px;color:#78716c;margin-top:2px">Agregado por zona para preservação de anonimato.</div>`,
               `</div>`,
             );

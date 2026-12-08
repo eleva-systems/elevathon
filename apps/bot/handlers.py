@@ -45,9 +45,11 @@ CATEGORIA, DESCRICAO, LOCALIZACAO, LOCAL_TEXTO, FOTO = range(5)
 TEXTO_PULAR = "Pular"
 TEMPO_MAXIMO_CONVERSA = timedelta(minutes=15)
 PREFIXO_CATEGORIA = "cat:"
+# /denunciar continua aceito para quem já conhecia o comando antigo.
+COMANDOS_INICIO = ["start", "relatar", "denunciar"]
 
 MENSAGEM_PRIVACIDADE = (
-    "Sua denúncia é anônima: não guardamos seu nome, telefone nem usuário do Telegram."
+    "Seu relato é anônimo: não guardamos seu nome, telefone nem usuário do Telegram."
 )
 
 _limitador = LimitadorPorChat()
@@ -72,7 +74,7 @@ async def iniciar(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         for valor, rotulo in CategoriaDenuncia.choices
     ]
     await update.effective_message.reply_text(
-        f"Olá! Este é o canal de denúncias do {NOME_PROJETO} — Rio Ceará-Mirim.\n"
+        f"Olá! Este é o canal de relatos do {NOME_PROJETO} — Rio Ceará-Mirim.\n"
         f"{MENSAGEM_PRIVACIDADE}\n\nQual é o tipo de problema?",
         reply_markup=InlineKeyboardMarkup(botoes),
     )
@@ -84,7 +86,7 @@ async def receber_categoria(update: Update, context: ContextTypes.DEFAULT_TYPE) 
     await consulta.answer()
     valor = consulta.data.removeprefix(PREFIXO_CATEGORIA)
     if valor not in CategoriaDenuncia.values:
-        await consulta.edit_message_text("Categoria inválida. Envie /denunciar para recomeçar.")
+        await consulta.edit_message_text("Categoria inválida. Envie /relatar para recomeçar.")
         return ConversationHandler.END
     context.user_data["categoria"] = valor
     await consulta.edit_message_text(f"Categoria: {CategoriaDenuncia(valor).label}")
@@ -166,7 +168,7 @@ async def _finalizar(
     dados = context.user_data
     if not _limitador.permitir(update.effective_chat.id, timezone.now()):
         await update.message.reply_text(
-            f"Limite de {MAX_DENUNCIAS_BOT_POR_HORA} denúncias por hora atingido. "
+            f"Limite de {MAX_DENUNCIAS_BOT_POR_HORA} relatos por hora atingido. "
             "Tente novamente mais tarde.",
             reply_markup=ReplyKeyboardRemove(),
         )
@@ -184,7 +186,7 @@ async def _finalizar(
     except ValidationError as exc:
         mensagens = "; ".join(exc.messages)
         await update.message.reply_text(
-            f"Não foi possível registrar: {mensagens}\nEnvie /denunciar para tentar de novo.",
+            f"Não foi possível registrar: {mensagens}\nEnvie /relatar para tentar de novo.",
             reply_markup=ReplyKeyboardRemove(),
         )
         dados.clear()
@@ -192,7 +194,7 @@ async def _finalizar(
 
     dados.clear()
     await update.message.reply_text(
-        f"✅ Denúncia registrada!\nProtocolo: {protocolo}\n\n"
+        f"✅ Relato registrado!\nProtocolo: {protocolo}\n\n"
         f"Acompanhe quando quiser com: /status {protocolo}",
         reply_markup=ReplyKeyboardRemove(),
     )
@@ -202,7 +204,7 @@ async def _finalizar(
 async def cancelar(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     context.user_data.clear()
     await update.effective_message.reply_text(
-        "Denúncia cancelada. Envie /denunciar quando quiser.", reply_markup=ReplyKeyboardRemove()
+        "Relato cancelado. Envie /relatar quando quiser.", reply_markup=ReplyKeyboardRemove()
     )
     return ConversationHandler.END
 
@@ -223,7 +225,7 @@ async def tratar_erro(update: object, context: ContextTypes.DEFAULT_TYPE) -> Non
             context.user_data.clear()
         if update.effective_message:
             await update.effective_message.reply_text(
-                "Algo deu errado. Envie /denunciar para recomeçar.",
+                "Algo deu errado. Envie /relatar para recomeçar.",
                 reply_markup=ReplyKeyboardRemove(),
             )
 
@@ -240,7 +242,7 @@ def montar_aplicacao(token: str, *, webhook: bool = False) -> Application:
     texto_livre = mensagem_nova & filters.TEXT & ~filters.COMMAND
     pular = mensagem_nova & filters.Regex(rf"(?i)^\s*{TEXTO_PULAR}\s*$")
     conversa = ConversationHandler(
-        entry_points=[CommandHandler(["start", "denunciar"], iniciar)],
+        entry_points=[CommandHandler(COMANDOS_INICIO, iniciar)],
         states={
             CATEGORIA: [CallbackQueryHandler(receber_categoria, pattern=f"^{PREFIXO_CATEGORIA}")],
             DESCRICAO: [MessageHandler(texto_livre, receber_descricao)],
@@ -256,7 +258,7 @@ def montar_aplicacao(token: str, *, webhook: bool = False) -> Application:
         },
         fallbacks=[
             CommandHandler("cancelar", cancelar),
-            CommandHandler(["start", "denunciar"], iniciar),
+            CommandHandler(COMANDOS_INICIO, iniciar),
         ],
         allow_reentry=True,
         conversation_timeout=TEMPO_MAXIMO_CONVERSA,

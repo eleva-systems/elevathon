@@ -144,7 +144,7 @@ export function MapPage() {
           </h1>
           <p className="mt-1 text-sm text-slate-500">
             Visão geográfica por zona de coleta utilizando apenas centroides para preservar o
-            anonimato das denúncias.
+            anonimato dos relatos.
           </p>
           <div className="mt-2">
             <SeloTransparencia visivel={Boolean(dadosMapa?.possui_dados_demonstrativos)} />
@@ -214,7 +214,7 @@ export function MapPage() {
                   ? `${FILTROS_USO.find((f) => f.uso === usoAtivo)?.rotulo ?? usoAtivo} · última coleta de cada zona`
                   : `Qualidade da água · ${dadosMapa?.total_coletas ?? 0} coletas`}
                 {dadosMapa && dadosMapa.modo !== "agua"
-                  ? ` · ${dadosMapa.total_denuncias_publicas} denúncias públicas`
+                  ? ` · ${dadosMapa.total_denuncias_publicas} relatos públicos`
                   : ""}
               </p>
               <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[11px] text-slate-600">
@@ -254,7 +254,7 @@ export function MapPage() {
               )}
               {dadosMapa.denuncias_sem_zona > 0 && (
                 <span>
-                  {dadosMapa.denuncias_sem_zona} denúncia(s) pública(s) ainda não associada(s) a uma
+                  {dadosMapa.denuncias_sem_zona} relato(s) público(s) ainda não associado(s) a uma
                   zona.
                 </span>
               )}
@@ -278,7 +278,7 @@ export function MapPage() {
                     ? `${zonaAtiva.coletas.total_coletas} coleta(s) no período`
                     : "Camada de água oculta"}
                   {zonaAtiva.denuncias
-                    ? ` · ${zonaAtiva.denuncias.total_denuncias} denúncia(s) pública(s) agregada(s)`
+                    ? ` · ${zonaAtiva.denuncias.total_denuncias} relato(s) público(s) agregado(s)`
                     : ""}
                 </p>
               </div>
@@ -292,9 +292,9 @@ export function MapPage() {
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-            <span>Coordenadas individuais de denúncias nunca são exibidas no mapa público.</span>
-            <Link to="/denuncias" className="font-medium text-brand-dark hover:underline">
-              Registrar uma denúncia anônima →
+            <span>Coordenadas individuais de relatos nunca são exibidas no mapa público.</span>
+            <Link to="/relatos" className="font-medium text-brand-dark hover:underline">
+              Fazer um relato anônimo →
             </Link>
           </div>
         </div>
@@ -321,9 +321,9 @@ export function MapPage() {
                 }}
                 className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800"
               >
-                <option value="combinado">Água e denúncias</option>
+                <option value="combinado">Água e relatos</option>
                 <option value="agua">Apenas dados da água</option>
-                <option value="denuncias">Apenas denúncias públicas</option>
+                <option value="denuncias">Apenas relatos públicos</option>
               </select>
             </div>
 
@@ -400,7 +400,7 @@ export function MapPage() {
               <>
                 <div>
                   <label className="mb-1 block text-xs font-medium text-slate-700">
-                    Categoria da denúncia
+                    Categoria do relato
                   </label>
                   <select
                     value={categoriaDenuncia}
@@ -418,7 +418,7 @@ export function MapPage() {
 
                 <div>
                   <label className="mb-1 block text-xs font-medium text-slate-700">
-                    Status público da denúncia
+                    Status público do relato
                   </label>
                   <select
                     value={statusDenuncia}
@@ -457,7 +457,7 @@ export function MapPage() {
                   onChange={(e) => setMostrarDenuncias(e.target.checked)}
                   className="rounded border-slate-300 text-brand-dark"
                 />
-                Denúncias agregadas por zona
+                Relatos agregados por zona
               </label>
               <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-700">
                 <input

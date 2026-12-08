@@ -7,7 +7,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 
 class Command(BaseCommand):
-    help = "Inicia o bot de denúncias do Telegram (requer TELEGRAM_BOT_TOKEN)."
+    help = "Inicia o bot de relatos do Telegram (requer TELEGRAM_BOT_TOKEN)."
 
     def handle(self, *args, **options) -> None:
         token = os.environ.get("TELEGRAM_BOT_TOKEN")

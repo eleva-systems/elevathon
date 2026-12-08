@@ -76,7 +76,7 @@ export function ComplaintDetailDialog({
       })
       .catch((err) => {
         if (!ativo) return;
-        toast.error(formatarErroApi(err, "Erro ao carregar detalhe técnico da denúncia."));
+        toast.error(formatarErroApi(err, "Erro ao carregar detalhe técnico do relato."));
         onOpenChange(false);
       })
       .finally(() => {
@@ -93,7 +93,7 @@ export function ComplaintDetailDialog({
     if (!detalheTec || !novoStatus) return;
 
     if (STATUS_EXIGEM_PARECER.has(novoStatus) && !parecer.trim()) {
-      toast.error("Informe o parecer técnico para encerrar a denúncia neste status.");
+      toast.error("Informe o parecer técnico para encerrar o relato neste status.");
       return;
     }
 
@@ -158,11 +158,11 @@ export function ComplaintDetailDialog({
     setSalvando(true);
     try {
       await apiDenuncias.excluirTecnico(detalheTec.protocolo);
-      toast.success(`Denúncia ${detalheTec.protocolo} removida.`);
+      toast.success(`Relato ${detalheTec.protocolo} removido.`);
       onUpdated?.();
       onOpenChange(false);
     } catch (err) {
-      toast.error(formatarErroApi(err, "Não foi possível remover a denúncia."));
+      toast.error(formatarErroApi(err, "Não foi possível remover o relato."));
     } finally {
       setSalvando(false);
     }
@@ -179,7 +179,7 @@ export function ComplaintDetailDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title={`Denúncia ${protocoloTitulo}`}
+      title={`Relato ${protocoloTitulo}`}
       description={
         modoTecnico
           ? "Análise técnica, máquina de estados, correção de zona e vínculo de coletas antes/depois."
@@ -302,7 +302,7 @@ export function ComplaintDetailDialog({
           {detalheTec.foto && (
             <img
               src={detalheTec.foto}
-              alt="Foto enviada na denúncia"
+              alt="Foto enviada no relato"
               className="max-h-64 w-full rounded-xl border border-slate-200 object-cover"
             />
           )}
@@ -348,12 +348,12 @@ export function ComplaintDetailDialog({
           >
             <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
               <ShieldCheck className="size-4 text-brand-dark" />
-              Alterar status da denúncia
+              Alterar status do relato
             </div>
 
             {transicoesDisponiveis.length === 0 ? (
               <p className="text-xs text-slate-600">
-                Esta denúncia encontra-se em status terminal (
+                Este relato encontra-se em status terminal (
                 <strong>{STATUS_DENUNCIA_LABELS[detalheTec.status]}</strong>) e não permite novas
                 transições.
               </p>

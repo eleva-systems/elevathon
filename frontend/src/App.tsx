@@ -16,7 +16,8 @@ export function App() {
           <Routes>
             <Route path="/" element={<DashboardPage />} />
             <Route path="/mapa" element={<MapPage />} />
-            <Route path="/denuncias" element={<ComplaintsPage />} />
+            <Route path="/relatos" element={<ComplaintsPage />} />
+            <Route path="/denuncias" element={<Navigate to="/relatos" replace />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/administracao" element={<AdminPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />

@@ -79,7 +79,7 @@ def test_formatar_status_protocolo_existente_contem_status_legivel():
     protocolo = _registrar()
     texto = formatar_status(protocolo)
     assert protocolo in texto
-    assert "Recebida" in texto
+    assert "Situação: Recebido" in texto
     assert "Esgoto clandestino" in texto
 
 
@@ -116,6 +116,9 @@ def test_aplicacao_monta_handlers_sem_rede():
     conversa = next(h for h in aplicacao.handlers[0] if isinstance(h, ConversationHandler))
     # /start no meio da conversa recomeça em vez de ficar sem resposta
     assert conversa.allow_reentry
+    comandos = {c for h in conversa.entry_points for c in h.commands}
+    # /relatar é o comando novo; /denunciar continua funcionando para quem já conhece
+    assert {"start", "relatar", "denunciar"} <= comandos
     assert conversa.conversation_timeout is not None
     assert aplicacao.error_handlers
 

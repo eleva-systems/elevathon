@@ -18,7 +18,7 @@ import { iniciaisNome, NOME_PLATAFORMA, SUBTITULO_PLATAFORMA } from "@/lib/const
 const TITULOS_ROTA: Record<string, { grupo: string; titulo: string }> = {
   "/": { grupo: "Monitoramento", titulo: "Painel da Bacia — Rio Ceará-Mirim" },
   "/mapa": { grupo: "Monitoramento", titulo: "Mapa de monitoramento" },
-  "/denuncias": { grupo: "Monitoramento", titulo: "Denúncias" },
+  "/relatos": { grupo: "Monitoramento", titulo: "Relatos" },
   "/administracao": { grupo: "Gestão", titulo: "Área administrativa" },
   "/login": { grupo: "Gestão", titulo: "Acesso da equipe" },
 };
@@ -91,7 +91,7 @@ export function MonitorShell({ children }: { children: ReactNode }) {
                 )}
               </NavLink>
               <NavLink
-                to="/denuncias"
+                to="/relatos"
                 className={navItemClass}
                 onClick={() => setMenuAberto(false)}
               >
@@ -99,7 +99,7 @@ export function MonitorShell({ children }: { children: ReactNode }) {
                   <>
                     <span className="flex items-center gap-2.5">
                       <MessageSquare className="size-4" />
-                      Denúncias
+                      Relatos
                     </span>
                     {isActive && <span className="size-1.5 rounded-full bg-brand-dark" />}
                   </>

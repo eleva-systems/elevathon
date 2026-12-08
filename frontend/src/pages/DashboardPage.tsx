@@ -82,7 +82,7 @@ const TODOS_KPIS: Array<{ id: KpiId; label: string }> = [
   { id: "turbidez", label: "Turbidez média" },
   { id: "coliformes", label: "Coliformes termotolerantes" },
   { id: "fosforo", label: "Fósforo total" },
-  { id: "denuncias", label: "Denúncias públicas" },
+  { id: "denuncias", label: "Relatos públicos" },
   { id: "conformidade", label: "Conformidade CONAMA" },
 ];
 
@@ -485,7 +485,7 @@ export function DashboardPage() {
 
         {kpisVisiveis.has("denuncias") && (
           <KpiCard
-            titulo="Denúncias públicas"
+            titulo="Relatos públicos"
             valor={carregandoPainel ? "…" : String(estatisticasDen?.total_publico ?? 0)}
             icone={MessageSquare}
             rodape={

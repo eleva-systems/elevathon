@@ -44,7 +44,7 @@ def associar_coletas(
     - Sempre que ambas estiverem definidas, exige `verificacao.data_hora > referencia.data_hora`.
     """
     if denuncia.is_excluido:
-        raise ValidationError("Não é possível associar coletas a uma denúncia excluída.")
+        raise ValidationError("Não é possível associar coletas a um relato excluído.")
 
     ref_atual, ver_atual = obter_coletas_antes_depois_ativas(denuncia)
     ref_final: Coleta | None = ref_atual if referencia is _NAO_INFORMADO else referencia
@@ -62,7 +62,7 @@ def associar_coletas(
             and ref_final.zona_coleta_id != denuncia.zona_coleta_id
         ):
             erros["coleta_referencia"] = [
-                "A coleta de referência deve pertencer à mesma zona da denúncia."
+                "A coleta de referência deve pertencer à mesma zona do relato."
             ]
 
     if ver_final is not None:
@@ -75,7 +75,7 @@ def associar_coletas(
             and ver_final.zona_coleta_id != denuncia.zona_coleta_id
         ):
             erros["coleta_verificacao"] = [
-                "A coleta de verificação deve pertencer à mesma zona da denúncia."
+                "A coleta de verificação deve pertencer à mesma zona do relato."
             ]
 
     if not erros:

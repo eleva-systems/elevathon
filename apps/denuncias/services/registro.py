@@ -108,21 +108,21 @@ def registrar_denuncia(
     Não recebe `request` e não armazena nenhum dado pessoal ou metadado de rede do denunciante.
     """
     if not isinstance(dados, dict):
-        raise ValidationError("Dados da denúncia devem ser um dicionário.")
+        raise ValidationError("Dados do relato devem ser um dicionário.")
 
     momento_atual = _normalizar_momento(agora)
     erros: dict[str, list[str]] = {}
 
     categoria = dados.get("categoria")
     if categoria not in CategoriaDenuncia.values:
-        erros["categoria"] = ["Categoria de denúncia inválida."]
+        erros["categoria"] = ["Categoria de relato inválida."]
 
     if canal not in CanalDenuncia.values:
         erros["canal"] = ["Canal de entrada inválido."]
 
     descricao = str(dados.get("descricao") or "").strip()
     if not descricao:
-        erros["descricao"] = ["A descrição da denúncia é obrigatória."]
+        erros["descricao"] = ["A descrição do relato é obrigatória."]
     elif len(descricao) > MAX_LEN_DESCRICAO_DENUNCIA:
         erros["descricao"] = [
             f"A descrição excede o limite de {MAX_LEN_DESCRICAO_DENUNCIA} caracteres."

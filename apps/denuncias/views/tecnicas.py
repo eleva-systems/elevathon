@@ -28,7 +28,7 @@ from apps.denuncias.services import (
 def _obter_denuncia_tecnica_ou_404(protocolo: str):
     denuncia = obter_detalhe_tecnico_denuncia(protocolo)
     if denuncia is None:
-        raise ErroNaoEncontrado("Denúncia não encontrada.")
+        raise ErroNaoEncontrado("Relato não encontrado.")
     return denuncia
 
 

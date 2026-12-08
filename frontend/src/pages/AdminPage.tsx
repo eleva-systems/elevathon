@@ -227,15 +227,15 @@ export function AdminPage() {
               <MessageSquare className="size-5" />
             </span>
             <h2 className="mt-4 text-base font-semibold text-slate-900">
-              Fila técnica de denúncias
+              Fila técnica de relatos
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-slate-500">
-              Triagem de novas denúncias, pareceres técnicos, correção de zona e vínculo antes/depois.
+              Triagem de novos relatos, pareceres técnicos, correção de zona e vínculo antes/depois.
             </p>
           </div>
           <div className="mt-5">
             <Link
-              to="/denuncias?aba=tecnico"
+              to="/relatos?aba=tecnico"
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-dark hover:underline"
             >
               Ir para análise técnica <ArrowRight className="size-3.5" />
