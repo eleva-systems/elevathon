@@ -13,6 +13,7 @@ GRUPO_TECNICO = "Técnico"
 # Configurações de avaliação de qualidade (CONAMA 357/2005).
 CLASSE_REFERENCIA_PADRAO = 2
 MARGEM_ATENCAO_PADRAO_PERCENTUAL = 20.0
+SALINIDADE_MAX_AGUA_DOCE = 0.5  # ‰ (águas doces conforme CONAMA 357/2005)
 
 # TODO: confirmar prazo definitivo com a equipe técnica do CBH-CM (provisório: 1 trimestre).
 DIAS_MAX_COLETA_RECENTE = 90
