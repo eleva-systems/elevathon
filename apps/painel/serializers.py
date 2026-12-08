@@ -44,3 +44,4 @@ class MapaQuerySerializer(serializers.Serializer):
         required=False,
     )
     parametro = serializers.ChoiceField(choices=PARAMETRO_CHOICES, required=False)
+    uso = serializers.CharField(required=False, max_length=40)

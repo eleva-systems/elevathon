@@ -15,7 +15,8 @@ class DashboardView(APIView):
     Método: GET | URL: /api/v1/painel/dashboard/ | Permissão: AllowAny
     Entrada (query): data_inicio?, data_fim?, municipio_id?, zona_id?, parametro?
     Saída (200): qualidade_geral, comparacao_periodo_anterior, medias_parametros,
-                 serie_evolucao, parametro_serie, serie_parametro e top_parametros_criticos.
+                 agrupamento_serie (dia|semana), serie_evolucao, parametro_serie, serie_parametro,
+                 top_parametros_criticos e possui_dados_demonstrativos.
     """
 
     permission_classes = [AllowAny]

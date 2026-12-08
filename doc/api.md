@@ -297,21 +297,34 @@ Todos os endpoints de planilhas exigem **`IsTecnico`**.
 
 ---
 
-## 6. Painel — Dashboard e Mapa (`apps/painel`)
+## 6. Painel da Bacia e Mapa (`apps/painel`)
 
 ### `GET /api/v1/painel/dashboard/`
 - **Permissão:** `AllowAny`
-- **Query params:** `data_inicio`, `data_fim` (`YYYY-MM-DD`), `municipio_id`, `zona_id`, `parametro` (opcional, qualquer parâmetro numérico para série diária).
+- **Query params:** `data_inicio`, `data_fim` (`YYYY-MM-DD`), `municipio_id`, `zona_id`, `parametro` (opcional, qualquer parâmetro numérico para a série). O frontend usa por padrão o último trimestre (90 dias).
 - **Resposta `200`:**
   - `qualidade_geral`: `total_coletas`, `total_avaliadas`, `total_bom`, `total_atencao`, `total_critico`, `total_sem_dados`, `taxa_conformidade` (`(BOM + ATENCAO) / total_avaliadas`, `null` se 0 avaliadas), `taxa_apenas_bom`, `ultima_coleta_em`, `coletas_com_abaixo_lq`, `coletas_salinidade_fora_escopo`.
   - `comparacao_periodo_anterior`: janela imediatamente anterior de mesma duração quando `data_inicio` e `data_fim` são informados (`variacao_taxa_conformidade`, `variacao_taxa_apenas_bom` e `medias_parametros` do período anterior; vazio/`null` se indisponível).
   - `medias_parametros`: por parâmetro numérico, média/mínimo/máximo apenas de valores exatos + `qtd_exatos`, `qtd_abaixo_lq`, `tem_valores_abaixo_lq`.
-  - `serie_evolucao`: agregação diária de status e conformidade ordenada no fuso `America/Fortaleza`.
-  - `parametro_serie` e `serie_parametro`: quando `?parametro=` é informado, série diária (`data`, `media`, `qtd_exatos`, `qtd_abaixo_lq`) excluindo valores `<LQ` da média; caso contrário `null`.
+  - `agrupamento_serie`: `"dia"` ou `"semana"`. As séries são semanais quando o período (ou, sem período, a amplitude das coletas) passa de 45 dias; nesse caso `data` é a segunda-feira da semana.
+  - `serie_evolucao`: agregação diária ou semanal de status e conformidade ordenada no fuso `America/Fortaleza`.
+  - `parametro_serie` e `serie_parametro`: quando `?parametro=` é informado, série diária ou semanal (`data`, `media`, `qtd_exatos`, `qtd_abaixo_lq`) excluindo valores `<LQ` da média; caso contrário `null`.
+  - `possui_dados_demonstrativos`: `true` se alguma coleta do período veio do `seed_demo` (usado no selo de transparência).
   - `top_parametros_criticos`: ranking de parâmetros com mais ocorrências fora do limite.
 
 ### `GET /api/v1/painel/mapa/`
 - **Permissão:** `AllowAny`
-- **Query params:** `municipio_id`, `modo` (`agua` | `denuncias` | `combinado`, padrão `combinado`), `data_inicio`, `data_fim`, `categoria_denuncia`, `status_denuncia`, `status_qualidade`, `parametro`.
+- **Query params:** `municipio_id`, `modo` (`agua` | `denuncias` | `combinado`, padrão `combinado`), `data_inicio`, `data_fim`, `categoria_denuncia`, `status_denuncia`, `status_qualidade`, `parametro`, `uso` (código de `RegraUsoAgua`: `pesca`, `banho`, `dessedentacao`, `hortalica_crua`; inválido → `400`).
 - **Privacidade:** utiliza exclusivamente o **centroide da zona** (nunca coordenadas exatas de denúncias) e contabiliza apenas denúncias públicas triadas (`EM_ANALISE`, `ENCAMINHADA`, `RESOLVIDA`, `SEM_MELHORA`).
-- **Resposta `200`:** `referencia_em`, `modo`, `dias_max_coleta_recente` (`90`), `total_coletas`, `total_denuncias_publicas`, `denuncias_sem_zona`, `zonas_sem_centroide` e lista `zonas` com `centroide`, `tem_centroide`, resumo da última coleta (`coleta_desatualizada`, `parametros_fora_do_limite`) e contagem agregada de denúncias.
+- **Uso da água:** com `?uso=`, cada zona traz `uso_agua` com o semáforo daquele uso (`status` `VERDE`/`AMARELO`/`VERMELHO`/`SEM_DADOS`, `motivo`, `aviso`…), calculado sobre a coleta mais recente da zona e independente do período. Coleta com mais de 90 dias nunca é `VERDE`. Sem `?uso=` ou com `modo=denuncias`, `uso_agua` é `null`.
+- **Resposta `200`:** `referencia_em`, `modo`, `uso`, `possui_dados_demonstrativos`, `dias_max_coleta_recente` (`90`), `total_coletas`, `total_denuncias_publicas`, `denuncias_sem_zona`, `zonas_sem_centroide` e lista `zonas` com `centroide`, `tem_centroide`, resumo da última coleta (`coleta_desatualizada`, `parametros_fora_do_limite`) e contagem agregada de denúncias.
+
+## 7. Bot do Telegram (`apps/bot`)
+
+Não expõe endpoint HTTP: roda como processo separado (`python manage.py bot_telegram`, token em `TELEGRAM_BOT_TOKEN`; em desenvolvimento, com `DJANGO_DEBUG=true`, e em produção, com `DJANGO_SECRET_KEY` definida) e chama diretamente os services de denúncia.
+
+- `/start` ou `/denunciar`: categoria (botões) → descrição → localização nativa do Telegram (opcional; fora da bacia é recusada) ou local aproximado em texto → foto (opcional) → protocolo `DEN-AAAA-NNNN`. Registro com `canal=TELEGRAM` pelo mesmo `registrar_denuncia` do site.
+- `/status <protocolo>`: mesma whitelist pública de `GET /api/v1/denuncias/protocolo/<protocolo>/`.
+- `/cancelar`: encerra sem registrar.
+- **Anonimato:** nenhum identificador do Telegram é persistido nem registrado em log; limite de 5 denúncias por conversa por hora, mantido só em memória.
+

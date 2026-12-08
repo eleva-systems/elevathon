@@ -86,7 +86,7 @@ export function SemaforoCard({
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-[#047857]">
+                  <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-brand-dark">
                     <Icone className="size-4" />
                   </span>
                   <div>

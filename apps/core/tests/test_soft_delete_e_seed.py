@@ -12,8 +12,10 @@ from apps.coletas.models import (
     RegraUsoAgua,
     StatusQualidade,
 )
-from apps.coletas.services import calcular_status_qualidade
+from apps.coletas.services import avaliar_semaforo_zona, calcular_status_qualidade
+from apps.core.constants import DIAS_MAX_COLETA_RECENTE
 from apps.denuncias.models import CategoriaDenuncia, Denuncia, HistoricoStatus
+from apps.denuncias.services import obter_estatisticas_publicas
 from apps.territorio.models import Municipio, ZonaColeta
 from apps.usuarios.models import Operador
 
@@ -106,7 +108,7 @@ class SeedDemoTestCase(TestCase):
         self.assertEqual(Operador.objects.count(), 2)
         self.assertEqual(Municipio.objects.count(), 1)
         self.assertEqual(ZonaColeta.objects.count(), 3)
-        self.assertEqual(Coleta.objects.count(), 30)
+        self.assertEqual(Coleta.objects.count(), 39)
         self.assertEqual(Denuncia.objects.count(), 6)
         self.assertGreaterEqual(HistoricoStatus.objects.count(), 6)
         self.assertEqual(LimiteReferencia.objects.count(), 60)
@@ -152,7 +154,54 @@ class SeedDemoTestCase(TestCase):
         call_command("seed_demo", verbosity=0)
         self.assertEqual(Operador.objects.count(), 2)
         self.assertEqual(ZonaColeta.objects.count(), 3)
-        self.assertEqual(Coleta.objects.count(), 30)
+        self.assertEqual(Coleta.objects.count(), 39)
         self.assertEqual(Denuncia.objects.count(), 6)
         self.assertEqual(LimiteReferencia.objects.count(), 60)
         self.assertEqual(RegraUsoAgua.objects.count(), 4)
+
+
+class SeedDemoNarrativaTestCase(TestCase):
+    """Narrativa do pitch: Montante bom, Centro em atenção na pesca, Jusante crítico para banho."""
+
+    def setUp(self):
+        call_command("seed_demo", verbosity=0)
+        self.zonas = {
+            z.ordem: z for z in ZonaColeta.objects.all()
+        }  # 1 = Montante, 2 = Centro, 3 = Jusante
+
+    def _uso(self, ordem: int, uso: str) -> str:
+        return avaliar_semaforo_zona(self.zonas[ordem], uso=uso)["usos"][0]["status"]
+
+    def _ultima(self, ordem: int) -> Coleta:
+        return Coleta.objects.filter(zona_coleta=self.zonas[ordem]).order_by("-data_hora").first()
+
+    def test_seed_coletas_dentro_de_90_dias(self):
+        agora = timezone.now()
+        idades = [(agora - c.data_hora).days for c in Coleta.objects.all()]
+        self.assertLessEqual(max(idades), DIAS_MAX_COLETA_RECENTE)
+
+    def test_seed_uma_coleta_por_semana_por_zona(self):
+        for zona in self.zonas.values():
+            self.assertEqual(Coleta.objects.filter(zona_coleta=zona).count(), 13)
+
+    def test_seed_narrativa_semaforo(self):
+        self.assertEqual(self._uso(1, "pesca"), "VERDE")
+        self.assertEqual(self._uso(1, "banho"), "VERDE")
+        self.assertEqual(self._uso(1, "hortalica_crua"), "VERDE")
+        self.assertEqual(self._uso(2, "pesca"), "AMARELO")
+        self.assertEqual(self._uso(2, "hortalica_crua"), "VERMELHO")
+        self.assertEqual(self._uso(3, "banho"), "VERMELHO")
+        self.assertEqual(self._uso(3, "dessedentacao"), "VERDE")
+
+    def test_seed_status_geral_gradiente(self):
+        self.assertEqual(self._ultima(1).status_qualidade, StatusQualidade.BOM)
+        self.assertEqual(self._ultima(2).status_qualidade, StatusQualidade.ATENCAO)
+        self.assertEqual(self._ultima(3).status_qualidade, StatusQualidade.CRITICO)
+
+    def test_seed_caso_resolvido_antes_depois(self):
+        casos = obter_estatisticas_publicas()["casos_resolvidos_antes_depois"]
+        self.assertEqual(len(casos), 1)
+        caso = casos[0]
+        self.assertEqual(caso["coleta_referencia"]["status_qualidade"], StatusQualidade.CRITICO)
+        self.assertNotEqual(caso["coleta_verificacao"]["status_qualidade"], StatusQualidade.CRITICO)
+        self.assertEqual(caso["zona"], self.zonas[2].nome)

@@ -28,7 +28,7 @@ export type PeriodPreset = "7d" | "30d" | "90d" | "365d" | "all";
 export const PERIOD_OPTIONS: Array<{ value: PeriodPreset; label: string }> = [
   { value: "7d", label: "7 dias" },
   { value: "30d", label: "30 dias" },
-  { value: "90d", label: "Trimestre" },
+  { value: "90d", label: "Último trimestre (90 dias)" },
   { value: "365d", label: "1 ano" },
   { value: "all", label: "Todo o período" },
 ];
@@ -372,6 +372,21 @@ export function formatarDataBR(iso: string | null | undefined, comHora = false):
     year: "numeric",
     ...(comHora ? { hour: "2-digit", minute: "2-digit" } : {}),
   }).format(data);
+}
+
+/** Rótulo curto do eixo X: "31/08" por dia ou "Sem. 31/08" por semana. */
+export function rotuloPeriodoSerie(isoDate: string, agrupamento: "dia" | "semana"): string {
+  return agrupamento === "semana" ? `Sem. ${formatarDiaMes(isoDate)}` : formatarDiaMes(isoDate);
+}
+
+/** Descrição completa para o tooltip: data do dia ou "Semana de 31/08 a 06/09". */
+export function descricaoPeriodoSerie(isoDate: string, agrupamento: "dia" | "semana"): string {
+  const [ano, mes, dia] = isoDate.split("-").map(Number);
+  // Monta pelas partes: `new Date("AAAA-MM-DD")` é UTC e mostraria o dia anterior no Brasil.
+  if (agrupamento === "dia") return `${formatarDiaMes(isoDate)}/${ano}`;
+  const fim = new Date(ano, mes - 1, dia + 6);
+  const fimIso = `${fim.getFullYear()}-${String(fim.getMonth() + 1).padStart(2, "0")}-${String(fim.getDate()).padStart(2, "0")}`;
+  return `Semana de ${formatarDiaMes(isoDate)} a ${formatarDiaMes(fimIso)}`;
 }
 
 export function formatarDiaMes(isoDate: string): string {

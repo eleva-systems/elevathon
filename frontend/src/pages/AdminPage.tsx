@@ -163,7 +163,7 @@ export function AdminPage() {
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">
               Área administrativa
             </h1>
-            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-[#047857]">
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-brand-dark">
               <ShieldCheck className="size-3.5" />
               {operador.perfil}
             </span>
@@ -183,7 +183,7 @@ export function AdminPage() {
       <div className="grid gap-4 md:grid-cols-3">
         <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5">
           <div>
-            <span className="flex size-10 items-center justify-center rounded-xl bg-emerald-50 text-[#047857]">
+            <span className="flex size-10 items-center justify-center rounded-xl bg-emerald-50 text-brand-dark">
               <FlaskConical className="size-5" />
             </span>
             <h2 className="mt-4 text-base font-semibold text-slate-900">
@@ -203,7 +203,7 @@ export function AdminPage() {
 
         <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5">
           <div>
-            <span className="flex size-10 items-center justify-center rounded-xl bg-emerald-50 text-[#047857]">
+            <span className="flex size-10 items-center justify-center rounded-xl bg-emerald-50 text-brand-dark">
               <Upload className="size-5" />
             </span>
             <h2 className="mt-4 text-base font-semibold text-slate-900">
@@ -223,7 +223,7 @@ export function AdminPage() {
 
         <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5">
           <div>
-            <span className="flex size-10 items-center justify-center rounded-xl bg-emerald-50 text-[#047857]">
+            <span className="flex size-10 items-center justify-center rounded-xl bg-emerald-50 text-brand-dark">
               <MessageSquare className="size-5" />
             </span>
             <h2 className="mt-4 text-base font-semibold text-slate-900">
@@ -236,7 +236,7 @@ export function AdminPage() {
           <div className="mt-5">
             <Link
               to="/denuncias?aba=tecnico"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#047857] hover:underline"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-dark hover:underline"
             >
               Ir para análise técnica <ArrowRight className="size-3.5" />
             </Link>
@@ -318,7 +318,7 @@ export function AdminPage() {
         <section className="rounded-2xl border border-slate-200 bg-white">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5">
             <div className="flex items-center gap-2.5">
-              <span className="flex size-9 items-center justify-center rounded-xl bg-emerald-50 text-[#047857]">
+              <span className="flex size-9 items-center justify-center rounded-xl bg-emerald-50 text-brand-dark">
                 <Users className="size-4" />
               </span>
               <div>
@@ -366,7 +366,7 @@ export function AdminPage() {
                       <tr key={op.id} className="hover:bg-slate-50/60">
                         <td className="whitespace-nowrap px-5 py-3.5">
                           <span className="inline-flex items-center gap-2.5 font-medium text-slate-900">
-                            <span className="flex size-7 items-center justify-center rounded-full bg-emerald-50 text-[11px] font-semibold text-[#047857]">
+                            <span className="flex size-7 items-center justify-center rounded-full bg-emerald-50 text-[11px] font-semibold text-brand-dark">
                               {iniciaisNome(op.nome)}
                             </span>
                             {op.nome}

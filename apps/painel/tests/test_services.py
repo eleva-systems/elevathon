@@ -277,6 +277,66 @@ class DashboardServiceTestCase(TestCase):
         with self.assertRaises(ValidationError):
             obter_dashboard(parametro="teor_oleos_graxas")
 
+    # --- Agrupamento da série (dia x semana) e flag demonstrativa ---
+
+    def _coleta(self, ano, mes, dia, hora=9, minuto=0, **kwargs):
+        return cadastrar_coleta(
+            zona_coleta=self.zona_montante,
+            responsavel=self.tecnico,
+            data_hora=timezone.make_aware(datetime(ano, mes, dia, hora, minuto)),
+            **kwargs,
+        )
+
+    def test_serie_diaria_quando_periodo_ate_45_dias(self):
+        self._coleta(2026, 9, 2, parametros={"ph": 7.0, "od": 7.0})
+        dash = obter_dashboard(data_inicio=date(2026, 9, 1), data_fim=date(2026, 10, 16))
+        self.assertEqual(dash["agrupamento_serie"], "dia")
+        self.assertEqual(dash["serie_evolucao"][0]["data"], "2026-09-02")
+
+    def test_serie_semanal_quando_periodo_acima_de_45_dias(self):
+        self._coleta(2026, 9, 1, parametros={"ph": 7.0, "od": 7.0})  # terça
+        self._coleta(2026, 9, 3, parametros={"ph": 7.0, "od": 7.0})  # quinta
+        self._coleta(2026, 9, 10, parametros={"ph": 7.0, "od": 7.0})  # quinta seguinte
+        dash = obter_dashboard(data_inicio=date(2026, 8, 20), data_fim=date(2026, 11, 18))
+        self.assertEqual(dash["agrupamento_serie"], "semana")
+        self.assertEqual([p["data"] for p in dash["serie_evolucao"]], ["2026-08-31", "2026-09-07"])
+        self.assertEqual(dash["serie_evolucao"][0]["total"], 2)
+
+    def test_serie_semanal_sem_periodo_usa_amplitude_das_coletas(self):
+        self._coleta(2026, 8, 1, parametros={"ph": 7.0, "od": 7.0})
+        self._coleta(2026, 9, 30, parametros={"ph": 7.0, "od": 7.0})
+        dash = obter_dashboard()
+        self.assertEqual(dash["agrupamento_serie"], "semana")
+
+    def test_serie_sem_periodo_e_poucas_coletas_e_diaria(self):
+        self._coleta(2026, 9, 1, parametros={"ph": 7.0, "od": 7.0})
+        self.assertEqual(obter_dashboard()["agrupamento_serie"], "dia")
+
+    def test_serie_parametro_semanal_usa_media_dos_valores_exatos_da_semana(self):
+        self._coleta(2026, 9, 1, parametros={"ph": 7.0, "od": 6.0})
+        self._coleta(2026, 9, 3, parametros={"ph": 7.0, "od": 8.0})
+        self._coleta(
+            2026, 9, 4, parametros={"ph": 7.0, "od": 0.5}, parametros_abaixo_lq={"od": "<LQ"}
+        )
+        dash = obter_dashboard(
+            data_inicio=date(2026, 8, 20), data_fim=date(2026, 11, 18), parametro="od"
+        )
+        self.assertEqual(
+            dash["serie_parametro"][0],
+            {"data": "2026-08-31", "media": 7.0, "qtd_exatos": 2, "qtd_abaixo_lq": 1},
+        )
+
+    def test_fronteira_semana_no_fuso_do_projeto(self):
+        # Domingo 23:30 em America/Fortaleza = segunda 02:30 UTC
+        self._coleta(2026, 9, 6, hora=23, minuto=30, parametros={"ph": 7.0, "od": 7.0})
+        dash = obter_dashboard(data_inicio=date(2026, 8, 20), data_fim=date(2026, 11, 18))
+        self.assertEqual(dash["serie_evolucao"][0]["data"], "2026-08-31")
+
+    def test_possui_dados_demonstrativos(self):
+        self.assertFalse(obter_dashboard()["possui_dados_demonstrativos"])
+        self._coleta(2026, 9, 1, parametros={"ph": 7.0}, is_demonstrativo=True)
+        self.assertTrue(obter_dashboard()["possui_dados_demonstrativos"])
+
 
 class MapaPublicoServiceTestCase(TestCase):
     fixtures = ["conama_357_2005_classe2"]
@@ -497,3 +557,95 @@ class MapaPublicoServiceTestCase(TestCase):
             obter_dados_mapa(modo="invalido")
         with self.assertRaises(ValidationError):
             obter_dados_mapa(parametro="parametro_inexistente")
+
+
+class MapaUsoAguaServiceTestCase(TestCase):
+    fixtures = ["conama_357_2005_classe2", "conama_357_2005_classes_1_3"]
+
+    def setUp(self):
+        self.agora = timezone.make_aware(datetime(2026, 11, 20, 12, 0))
+        self.tecnico = Operador.objects.create_user(
+            email="tec.uso@aguaclara.test",
+            nome="Técnico Uso",
+            cpf="52998224725",
+            password="SenhaSegura@2026!",
+        )
+        municipio = Municipio.objects.create(nome="Ceará-Mirim", uf="RN")
+        self.zona_com_coleta = ZonaColeta.objects.create(
+            municipio=municipio, nome="Montante", ordem=1, latitude=-5.62, longitude=-35.48
+        )
+        self.zona_sem_coleta = ZonaColeta.objects.create(
+            municipio=municipio, nome="Jusante", ordem=2, latitude=-5.65, longitude=-35.36
+        )
+
+    def _coleta_conforme(self, dias_atras: int):
+        cadastrar_coleta(
+            zona_coleta=self.zona_com_coleta,
+            responsavel=self.tecnico,
+            data_hora=self.agora - timedelta(days=dias_atras),
+            parametros={"od": 7.0, "ph": 7.0, "turbidez": 10.0},
+        )
+
+    def _zona(self, dados, zona):
+        return next(z for z in dados["zonas"] if z["zona_id"] == zona.pk)
+
+    def test_mapa_uso_pesca_verde_para_coleta_recente_conforme(self):
+        self._coleta_conforme(dias_atras=5)
+        dados = obter_dados_mapa(uso="pesca", agora=self.agora)
+        uso = self._zona(dados, self.zona_com_coleta)["uso_agua"]
+        self.assertEqual(dados["uso"], "pesca")
+        self.assertEqual(uso["uso"], "pesca")
+        self.assertEqual(uso["status"], "VERDE")
+
+    def test_mapa_uso_zona_sem_coleta_retorna_sem_dados(self):
+        dados = obter_dados_mapa(uso="pesca", agora=self.agora)
+        self.assertEqual(self._zona(dados, self.zona_sem_coleta)["uso_agua"]["status"], "SEM_DADOS")
+
+    def test_mapa_uso_coleta_com_mais_de_90_dias_nunca_verde(self):
+        self._coleta_conforme(dias_atras=DIAS_MAX_COLETA_RECENTE + 1)
+        dados = obter_dados_mapa(uso="pesca", agora=self.agora)
+        self.assertEqual(self._zona(dados, self.zona_com_coleta)["uso_agua"]["status"], "SEM_DADOS")
+
+    def test_mapa_sem_uso_mantem_uso_agua_nulo(self):
+        self._coleta_conforme(dias_atras=5)
+        dados = obter_dados_mapa(agora=self.agora)
+        self.assertIsNone(dados["uso"])
+        self.assertTrue(all(z["uso_agua"] is None for z in dados["zonas"]))
+
+    def test_mapa_modo_denuncias_ignora_uso(self):
+        dados = obter_dados_mapa(modo="denuncias", uso="pesca", agora=self.agora)
+        self.assertTrue(all(z["uso_agua"] is None for z in dados["zonas"]))
+
+    def test_mapa_uso_invalido_levanta_validation_error(self):
+        with self.assertRaises(ValidationError):
+            obter_dados_mapa(uso="mergulho", agora=self.agora)
+
+    def test_mapa_possui_dados_demonstrativos(self):
+        self.assertFalse(obter_dados_mapa(agora=self.agora)["possui_dados_demonstrativos"])
+        cadastrar_coleta(
+            zona_coleta=self.zona_sem_coleta,
+            responsavel=self.tecnico,
+            data_hora=self.agora - timedelta(days=2),
+            parametros={"od": 7.0},
+            is_demonstrativo=True,
+        )
+        self.assertTrue(obter_dados_mapa(agora=self.agora)["possui_dados_demonstrativos"])
+
+    def test_mapa_uso_informa_data_e_protocolo_da_coleta_avaliada(self):
+        self._coleta_conforme(dias_atras=5)
+        dados = obter_dados_mapa(uso="pesca", agora=self.agora)
+        uso = self._zona(dados, self.zona_com_coleta)["uso_agua"]
+        self.assertEqual(uso["coleta_data_hora"], self.agora - timedelta(days=5))
+        self.assertTrue(uso["coleta_protocolo"])
+        self.assertIsNone(self._zona(dados, self.zona_sem_coleta)["uso_agua"]["coleta_data_hora"])
+
+    def test_mapa_demonstrativo_segue_as_coletas_e_nao_a_zona(self):
+        self.zona_com_coleta.is_demonstrativo = True
+        self.zona_com_coleta.save(update_fields=["is_demonstrativo"])
+        cadastrar_coleta(
+            zona_coleta=self.zona_com_coleta,
+            responsavel=self.tecnico,
+            data_hora=self.agora - timedelta(days=3),
+            parametros={"od": 7.0},
+        )
+        self.assertFalse(obter_dados_mapa(agora=self.agora)["possui_dados_demonstrativos"])

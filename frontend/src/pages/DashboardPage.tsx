@@ -31,6 +31,8 @@ import { toast } from "sonner";
 import { CollectionDialog } from "@/components/coletas/CollectionDialog";
 import { QualityBadge, TrendDelta } from "@/components/common/Badges";
 import { PeriodSelector } from "@/components/common/PeriodSelector";
+import { SeloTransparencia } from "@/components/common/SeloTransparencia";
+import { PescaEconomiaCard } from "@/components/painel/PescaEconomiaCard";
 import { RiverArtwork } from "@/components/common/RiverArtwork";
 import { SemaforoCard } from "@/components/common/SemaforoCard";
 import { Button } from "@/components/ui/Button";
@@ -45,7 +47,8 @@ import {
 import {
   calcularIntervaloPeriodo,
   formatarDataBR,
-  formatarDiaMes,
+  descricaoPeriodoSerie,
+  rotuloPeriodoSerie,
   formatarNumeroBR,
   iniciaisNome,
   PARAMETROS_GRAFICO_DASHBOARD,
@@ -87,7 +90,7 @@ export function DashboardPage() {
   const { isTecnico } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const [periodo, setPeriodo] = useState<PeriodPreset>("30d");
+  const [periodo, setPeriodo] = useState<PeriodPreset>("90d");
   const [parametroGrafico, setParametroGrafico] = useState<
     ParametroNumericoKey | "taxa_conformidade"
   >("od");
@@ -102,6 +105,7 @@ export function DashboardPage() {
   const [estatisticasDen, setEstatisticasDen] =
     useState<EstatisticasDenunciasResponse | null>(null);
   const [zonasMapa, setZonasMapa] = useState<MapaZonaItem[]>([]);
+  const [zonasPesca, setZonasPesca] = useState<MapaZonaItem[]>([]);
   const [carregandoPainel, setCarregandoPainel] = useState(true);
 
   // Semáforo da zona selecionada no painel "Nosso rio, por zona"
@@ -145,7 +149,7 @@ export function DashboardPage() {
   const carregarPainel = useCallback(async () => {
     setCarregandoPainel(true);
     try {
-      const [dashRes, mapRes, estRes] = await Promise.all([
+      const [dashRes, mapRes, estRes, pescaRes] = await Promise.all([
         apiPainel.dashboard({
           ...intervaloPeriodo,
           parametro:
@@ -156,9 +160,12 @@ export function DashboardPage() {
           ...intervaloPeriodo,
         }),
         apiDenuncias.estatisticas().catch(() => null),
+        // Pesca & Economia: sem período, para OD e semáforo virem da mesma coleta (a mais recente).
+        apiPainel.mapa({ modo: "agua", uso: "pesca", parametro: "od" }).catch(() => null),
       ]);
       setDashboard(dashRes);
       setZonasMapa(mapRes.zonas);
+      setZonasPesca(pescaRes?.zonas ?? []);
       setEstatisticasDen(estRes);
     } catch (err) {
       toast.error(formatarErroApi(err, "Erro ao carregar indicadores do dashboard."));
@@ -265,14 +272,16 @@ export function DashboardPage() {
   };
 
   // Série do gráfico AreaChart
+  const agrupamento = dashboard?.agrupamento_serie ?? "dia";
   const dadosGrafico = useMemo(() => {
     if (!dashboard) return [];
+    const agrup = dashboard.agrupamento_serie;
     if (parametroGrafico === "taxa_conformidade") {
       return dashboard.serie_evolucao
         .filter((p) => p.taxa_conformidade !== null)
         .map((p) => ({
           data: p.data,
-          labelData: formatarDiaMes(p.data),
+          labelData: rotuloPeriodoSerie(p.data, agrup),
           valor: p.taxa_conformidade,
           detalhe: `${p.total} coleta(s)`,
         }));
@@ -281,7 +290,7 @@ export function DashboardPage() {
       .filter((p) => p.media !== null)
       .map((p) => ({
         data: p.data,
-        labelData: formatarDiaMes(p.data),
+        labelData: rotuloPeriodoSerie(p.data, agrup),
         valor: p.media,
         detalhe:
           p.qtd_abaixo_lq > 0
@@ -314,10 +323,15 @@ export function DashboardPage() {
       {/* Título e ação principal */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Dashboard</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Painel da Bacia — Rio Ceará-Mirim
+          </h1>
           <p className="mt-1 text-sm text-slate-500">
             Acompanhe a saúde do Rio Ceará-Mirim e a conformidade frente à CONAMA 357/2005.
           </p>
+          <div className="mt-2">
+            <SeloTransparencia visivel={Boolean(dashboard?.possui_dados_demonstrativos)} />
+          </div>
         </div>
         {isTecnico && (
           <Button onClick={abrirNovaColeta}>
@@ -353,7 +367,7 @@ export function DashboardPage() {
                       type="checkbox"
                       checked={kpisVisiveis.has(item.id)}
                       onChange={() => toggleKpi(item.id)}
-                      className="rounded border-slate-300 text-[#047857] focus:ring-[#047857]"
+                      className="rounded border-slate-300 text-brand-dark focus:ring-brand-dark"
                     />
                     {item.label}
                   </label>
@@ -513,16 +527,17 @@ export function DashboardPage() {
       </div>
 
       {/* Gráfico de evolução + Nosso rio por zona & Semáforo */}
-      <div className="grid gap-6 xl:grid-cols-12">
-        {/* Gráfico */}
-        <section className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 xl:col-span-7">
+      <div className="grid gap-6 lg:grid-cols-3">
+        {/* Gráfico: 2/3 da largura no desktop; min-w-0 impede o gráfico de alargar a coluna */}
+        <section className="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-2">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold text-slate-900">
                 Evolução da qualidade da água
               </h2>
               <p className="mt-0.5 text-xs text-slate-500">
-                Média diária dos valores exatos no período selecionado (exclui registros &lt;LQ).
+                {agrupamento === "semana" ? "Média semanal" : "Média diária"} dos valores exatos
+                no período selecionado (exclui registros &lt;LQ).
               </p>
             </div>
             <select
@@ -533,7 +548,7 @@ export function DashboardPage() {
                   e.target.value as ParametroNumericoKey | "taxa_conformidade",
                 )
               }
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:border-[#047857] focus:outline-none focus:ring-2 focus:ring-[#047857]/20"
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:border-brand-dark focus:outline-none focus:ring-2 focus:ring-brand-dark/20"
             >
               {PARAMETROS_GRAFICO_DASHBOARD.map((key) => (
                 <option key={key} value={key}>
@@ -544,7 +559,7 @@ export function DashboardPage() {
             </select>
           </div>
 
-          <div className="mt-5 h-72 w-full">
+          <div className="mt-5 h-[300px] w-full min-w-0">
             {carregandoPainel ? (
               <div className="h-full animate-pulse rounded-xl bg-slate-100" />
             ) : dadosGrafico.length === 0 ? (
@@ -557,12 +572,12 @@ export function DashboardPage() {
                 </p>
               </div>
             ) : (
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer width="100%" height={300}>
                 <AreaChart data={dadosGrafico} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
                   <defs>
                     <linearGradient id="areaVerde" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#0f766e" stopOpacity={0.22} />
-                      <stop offset="95%" stopColor="#0f766e" stopOpacity={0.01} />
+                      <stop offset="5%" stopColor="#00796b" stopOpacity={0.22} />
+                      <stop offset="95%" stopColor="#00796b" stopOpacity={0.01} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
@@ -592,17 +607,17 @@ export function DashboardPage() {
                         | { data: string; detalhe: string }
                         | undefined;
                       return item
-                        ? `${formatarDataBR(item.data)} · ${item.detalhe}`
+                        ? `${descricaoPeriodoSerie(item.data, agrupamento)} · ${item.detalhe}`
                         : "";
                     }}
                   />
                   <Area
                     type="monotone"
                     dataKey="valor"
-                    stroke="#047857"
+                    stroke="#00695c"
                     strokeWidth={2.2}
                     fill="url(#areaVerde)"
-                    activeDot={{ r: 5, fill: "#047857", stroke: "#ffffff", strokeWidth: 2 }}
+                    activeDot={{ r: 5, fill: "#00695c", stroke: "#ffffff", strokeWidth: 2 }}
                   />
                 </AreaChart>
               </ResponsiveContainer>
@@ -626,7 +641,7 @@ export function DashboardPage() {
         </section>
 
         {/* Nosso rio, por zona + Semáforo */}
-        <section className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white xl:col-span-5">
+        <section className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white lg:col-span-1">
           <RiverArtwork variant="panel" />
           <div className="flex flex-1 flex-col p-5">
             <div className="flex items-center justify-between gap-2">
@@ -638,7 +653,7 @@ export function DashboardPage() {
               </div>
               <Link
                 to="/mapa"
-                className="inline-flex items-center gap-1 text-xs font-medium text-[#047857] hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-medium text-brand-dark hover:underline"
               >
                 Mapa <ArrowRight className="size-3.5" />
               </Link>
@@ -663,7 +678,7 @@ export function DashboardPage() {
                         <span
                           className={`flex size-7 items-center justify-center rounded-lg text-xs font-semibold tabular-nums ${
                             selecionada
-                              ? "bg-[#047857] text-white"
+                              ? "bg-brand-dark text-white"
                               : "bg-slate-100 text-slate-600"
                           }`}
                         >
@@ -703,6 +718,8 @@ export function DashboardPage() {
         </section>
       </div>
 
+      <PescaEconomiaCard zonas={zonasPesca} carregando={carregandoPainel} />
+
       {/* Tabela de Coletas recentes */}
       <section className="rounded-2xl border border-slate-200 bg-white">
         <div className="border-b border-slate-100 p-5">
@@ -731,7 +748,7 @@ export function DashboardPage() {
                   setBuscaTabela(e.target.value);
                 }}
                 placeholder="Buscar protocolo ou zona..."
-                className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#047857] focus:outline-none focus:ring-2 focus:ring-[#047857]/20"
+                className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-brand-dark focus:outline-none focus:ring-2 focus:ring-brand-dark/20"
               />
             </div>
 
@@ -748,7 +765,7 @@ export function DashboardPage() {
                   setSearchParams({});
                 }
               }}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 focus:border-[#047857] focus:outline-none focus:ring-2 focus:ring-[#047857]/20"
+              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 focus:border-brand-dark focus:outline-none focus:ring-2 focus:ring-brand-dark/20"
             >
               <option value="">Todas as zonas</option>
               {zonas.map((z) => (
@@ -845,7 +862,7 @@ export function DashboardPage() {
                     onClick={() => abrirDetalhesColeta(coleta.protocolo)}
                     className="cursor-pointer transition-colors hover:bg-emerald-50/50"
                   >
-                    <td className="whitespace-nowrap px-5 py-3.5 font-mono font-semibold text-[#047857]">
+                    <td className="whitespace-nowrap px-5 py-3.5 font-mono font-semibold text-brand-dark">
                       {coleta.protocolo}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3.5 tabular-nums text-slate-600">
@@ -946,7 +963,7 @@ function KpiCard({
     <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5">
       <div className="flex items-start justify-between gap-2">
         <p className="text-xs font-medium text-slate-500">{titulo}</p>
-        <span className="flex size-8 items-center justify-center rounded-xl bg-emerald-50 text-[#047857]">
+        <span className="flex size-8 items-center justify-center rounded-xl bg-emerald-50 text-brand-dark">
           <Icone className="size-4" />
         </span>
       </div>

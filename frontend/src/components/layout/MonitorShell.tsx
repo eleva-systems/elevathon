@@ -1,5 +1,4 @@
 import {
-  Droplets,
   LayoutGrid,
   LogIn,
   LogOut,
@@ -17,7 +16,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { iniciaisNome, NOME_PLATAFORMA, SUBTITULO_PLATAFORMA } from "@/lib/constants";
 
 const TITULOS_ROTA: Record<string, { grupo: string; titulo: string }> = {
-  "/": { grupo: "Monitoramento", titulo: "Dashboard" },
+  "/": { grupo: "Monitoramento", titulo: "Painel da Bacia — Rio Ceará-Mirim" },
   "/mapa": { grupo: "Monitoramento", titulo: "Mapa de monitoramento" },
   "/denuncias": { grupo: "Monitoramento", titulo: "Denúncias" },
   "/administracao": { grupo: "Gestão", titulo: "Área administrativa" },
@@ -44,7 +43,7 @@ export function MonitorShell({ children }: { children: ReactNode }) {
   const navItemClass = ({ isActive }: { isActive: boolean }) =>
     `group flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
       isActive
-        ? "bg-emerald-50 text-[#047857]"
+        ? "bg-emerald-50 text-brand-dark"
         : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
     }`;
 
@@ -56,9 +55,7 @@ export function MonitorShell({ children }: { children: ReactNode }) {
           onClick={() => setMenuAberto(false)}
           className="flex items-center gap-3 px-1.5"
         >
-          <span className="flex size-10 items-center justify-center rounded-xl bg-emerald-50 text-[#047857] ring-1 ring-emerald-200/70">
-            <Droplets className="size-5" />
-          </span>
+          <img src="/logo.png" alt="" className="size-10 shrink-0" />
           <div className="min-w-0">
             <p className="truncate text-base font-bold tracking-tight text-slate-900">
               {NOME_PLATAFORMA}
@@ -76,9 +73,9 @@ export function MonitorShell({ children }: { children: ReactNode }) {
                   <>
                     <span className="flex items-center gap-2.5">
                       <LayoutGrid className="size-4" />
-                      Dashboard
+                      Painel
                     </span>
-                    {isActive && <span className="size-1.5 rounded-full bg-[#047857]" />}
+                    {isActive && <span className="size-1.5 rounded-full bg-brand-dark" />}
                   </>
                 )}
               </NavLink>
@@ -89,7 +86,7 @@ export function MonitorShell({ children }: { children: ReactNode }) {
                       <MapIcon className="size-4" />
                       Mapa
                     </span>
-                    {isActive && <span className="size-1.5 rounded-full bg-[#047857]" />}
+                    {isActive && <span className="size-1.5 rounded-full bg-brand-dark" />}
                   </>
                 )}
               </NavLink>
@@ -104,7 +101,7 @@ export function MonitorShell({ children }: { children: ReactNode }) {
                       <MessageSquare className="size-4" />
                       Denúncias
                     </span>
-                    {isActive && <span className="size-1.5 rounded-full bg-[#047857]" />}
+                    {isActive && <span className="size-1.5 rounded-full bg-brand-dark" />}
                   </>
                 )}
               </NavLink>
@@ -125,7 +122,7 @@ export function MonitorShell({ children }: { children: ReactNode }) {
                       <ShieldCheck className="size-4" />
                       Área administrativa
                     </span>
-                    {isActive && <span className="size-1.5 rounded-full bg-[#047857]" />}
+                    {isActive && <span className="size-1.5 rounded-full bg-brand-dark" />}
                   </>
                 )}
               </NavLink>
@@ -137,7 +134,7 @@ export function MonitorShell({ children }: { children: ReactNode }) {
       <div className="space-y-3">
         <div className="rounded-2xl border border-emerald-100 bg-emerald-50/70 p-3.5">
           <div className="flex items-start gap-2">
-            <MapPin className="mt-0.5 size-4 shrink-0 text-[#047857]" />
+            <MapPin className="mt-0.5 size-4 shrink-0 text-brand-dark" />
             <div>
               <p className="text-xs font-semibold text-slate-900">Uma bacia. Nosso cuidado.</p>
               <p className="mt-1 text-xs leading-relaxed text-slate-600">
@@ -146,7 +143,7 @@ export function MonitorShell({ children }: { children: ReactNode }) {
               <Link
                 to="/mapa"
                 onClick={() => setMenuAberto(false)}
-                className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-[#047857] hover:underline"
+                className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-brand-dark hover:underline"
               >
                 Explorar a região →
               </Link>
@@ -158,7 +155,7 @@ export function MonitorShell({ children }: { children: ReactNode }) {
           {isAutenticado && operador ? (
             <>
               <div className="flex min-w-0 items-center gap-2.5">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-semibold text-[#047857]">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-semibold text-brand-dark">
                   {iniciaisNome(operador.nome)}
                 </span>
                 <div className="min-w-0">
@@ -185,7 +182,7 @@ export function MonitorShell({ children }: { children: ReactNode }) {
                 to="/login"
                 onClick={() => setMenuAberto(false)}
                 title="Entrar como equipe técnica"
-                className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-200/70 hover:text-[#047857]"
+                className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-200/70 hover:text-brand-dark"
               >
                 <LogIn className="size-4" />
               </Link>
@@ -246,13 +243,13 @@ export function MonitorShell({ children }: { children: ReactNode }) {
 
           <div className="flex items-center gap-3 text-xs text-slate-500">
             <span className="hidden items-center gap-1.5 sm:inline-flex">
-              <MapPin className="size-3.5 text-[#0f766e]" />
+              <MapPin className="size-3.5 text-brand-accent" />
               Bacia do Rio Ceará-Mirim, RN
             </span>
             {isAutenticado && operador ? (
               <Link
                 to="/administracao"
-                className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-[#047857]"
+                className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-brand-dark"
               >
                 <span className="size-1.5 rounded-full bg-emerald-600" />
                 {operador.perfil}
@@ -260,7 +257,7 @@ export function MonitorShell({ children }: { children: ReactNode }) {
             ) : (
               <Link
                 to="/login"
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:border-emerald-200 hover:text-[#047857]"
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:border-emerald-200 hover:text-brand-dark"
               >
                 Acesso equipe
               </Link>

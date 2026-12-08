@@ -1,4 +1,4 @@
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -55,9 +55,7 @@ export function LoginPage() {
         </div>
 
         <div className="flex flex-col justify-center p-7 sm:p-10 md:col-span-7">
-          <div className="flex size-11 items-center justify-center rounded-2xl bg-emerald-50 text-[#047857]">
-            <ShieldCheck className="size-6" />
-          </div>
+          <img src="/logo.png" alt={NOME_PLATAFORMA} className="size-16" />
 
           <h1 className="mt-5 text-2xl font-bold tracking-tight text-slate-900">
             Acesso da equipe
@@ -88,7 +86,7 @@ export function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="operador@cbhcm.rn.gov.br"
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#047857] focus:outline-none focus:ring-2 focus:ring-[#047857]/20"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-dark focus:outline-none focus:ring-2 focus:ring-brand-dark/20"
               />
             </div>
 
@@ -104,7 +102,7 @@ export function LoginPage() {
                 value={senha}
                 onChange={(e) => setSenha(e.target.value)}
                 placeholder="Digite sua senha"
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#047857] focus:outline-none focus:ring-2 focus:ring-[#047857]/20"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-dark focus:outline-none focus:ring-2 focus:ring-brand-dark/20"
               />
             </div>
 
@@ -115,7 +113,7 @@ export function LoginPage() {
           </form>
 
           <div className="mt-6 text-center">
-            <Link to="/" className="text-xs font-medium text-[#047857] hover:underline">
+            <Link to="/" className="text-xs font-medium text-brand-dark hover:underline">
               Voltar ao acesso público
             </Link>
           </div>
