@@ -1,7 +1,8 @@
 """Management command idempotente para popular dados demonstrativos do ÁguaClara CM.
 
-Todos os registros criados são marcados com `is_demonstrativo=True`.
-Não inventa `codigo_ibge` nem tabela de limites CONAMA 357/2005.
+Todos os registros demonstrativos são marcados com `is_demonstrativo=True`.
+Carrega a fixture CONAMA 357/2005 Classe 2 (água doce) e recalcula os status via service.
+Não inventa `codigo_ibge` nem limites das Classes 1 e 3.
 """
 
 import os
@@ -9,11 +10,13 @@ import secrets
 from datetime import timedelta
 
 from django.contrib.auth.models import Group
+from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
 from apps.coletas.models import Coleta, StatusQualidade
+from apps.coletas.services import recalcular_status_coletas
 from apps.core.constants import GRUPO_ADMINISTRADOR, GRUPO_TECNICO, NOME_PROJETO
 from apps.denuncias.models import (
     CanalDenuncia,
@@ -34,19 +37,23 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options) -> None:
+        call_command("loaddata", "conama_357_2005_classe2", verbosity=0)
+
         grupo_admin, _ = Group.objects.get_or_create(name=GRUPO_ADMINISTRADOR)
         grupo_tecnico, _ = Group.objects.get_or_create(name=GRUPO_TECNICO)
 
         admin_user, tecnico_user = self._criar_operadores(grupo_admin, grupo_tecnico)
         zonas = self._criar_territorio()
         coletas = self._criar_coletas(zonas, tecnico_user)
+        recalcular_status_coletas()
         denuncias = self._criar_denuncias(zonas, coletas, tecnico_user)
 
         self.stdout.write(
             self.style.SUCCESS(
                 f"Seed demonstrativo concluído para {NOME_PROJETO}: "
-                f"2 operadores, {len(zonas)} zonas, {len(coletas)} coletas e "
-                f"{len(denuncias)} denúncias (todos marcados como dado demonstrativo)."
+                f"2 operadores, {len(zonas)} zonas, {len(coletas)} coletas (status recalculado "
+                f"via CONAMA Classe 2) e {len(denuncias)} denúncias "
+                "(todos marcados como dado demonstrativo)."
             )
         )
 
@@ -220,9 +227,6 @@ class Command(BaseCommand):
 
                 # Inclui exemplos com parâmetros parciais e um registro SEM_DADOS
                 sem_parametros = contador == 30
-                status = StatusQualidade.SEM_DADOS if sem_parametros else perfil["status"]
-                if contador in (4, 14) and not sem_parametros:
-                    status = StatusQualidade.BOM
 
                 fator = round((passo % 4) * 0.05, 2)
                 defaults = {
@@ -231,7 +235,7 @@ class Command(BaseCommand):
                     "data_hora": data_coleta,
                     "latitude": round((zona.latitude or -5.63) + (passo * 0.0005), 6),
                     "longitude": round((zona.longitude or -35.42) + (passo * 0.0005), 6),
-                    "status_qualidade": status,
+                    "status_qualidade": StatusQualidade.SEM_DADOS,
                     "is_demonstrativo": True,
                 }
 

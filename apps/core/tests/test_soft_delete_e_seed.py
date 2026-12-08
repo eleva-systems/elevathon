@@ -5,7 +5,8 @@ from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.utils import timezone
 
-from apps.coletas.models import Coleta, LimiteReferencia
+from apps.coletas.models import ClasseConama, Coleta, LimiteReferencia, StatusQualidade
+from apps.coletas.services import calcular_status_qualidade
 from apps.denuncias.models import CategoriaDenuncia, Denuncia, HistoricoStatus
 from apps.territorio.models import Municipio, ZonaColeta
 from apps.usuarios.models import Operador
@@ -102,7 +103,26 @@ class SeedDemoTestCase(TestCase):
         self.assertEqual(Coleta.objects.count(), 30)
         self.assertEqual(Denuncia.objects.count(), 6)
         self.assertGreaterEqual(HistoricoStatus.objects.count(), 6)
-        self.assertEqual(LimiteReferencia.objects.count(), 0)
+        self.assertEqual(LimiteReferencia.objects.count(), 20)
+        self.assertEqual(
+            LimiteReferencia.objects.exclude(classe_conama=ClasseConama.CLASSE_2).count(),
+            0,
+        )
+
+        # Toda coleta da seed deve refletir exatamente o cálculo do service qualidade.py
+        statuses_encontrados = set()
+        for coleta in Coleta.objects.all():
+            self.assertEqual(coleta.status_qualidade, calcular_status_qualidade(coleta))
+            statuses_encontrados.add(coleta.status_qualidade)
+        self.assertEqual(
+            statuses_encontrados,
+            {
+                StatusQualidade.BOM,
+                StatusQualidade.ATENCAO,
+                StatusQualidade.CRITICO,
+                StatusQualidade.SEM_DADOS,
+            },
+        )
 
         municipio = Municipio.objects.first()
         self.assertIsNone(municipio.codigo_ibge)
@@ -119,3 +139,4 @@ class SeedDemoTestCase(TestCase):
         self.assertEqual(ZonaColeta.objects.count(), 3)
         self.assertEqual(Coleta.objects.count(), 30)
         self.assertEqual(Denuncia.objects.count(), 6)
+        self.assertEqual(LimiteReferencia.objects.count(), 20)
