@@ -18,14 +18,32 @@ SALINIDADE_MAX_AGUA_DOCE = 0.5  # ‰ (águas doces conforme CONAMA 357/2005)
 # TODO: confirmar prazo definitivo com a equipe técnica do CBH-CM (provisório: 1 trimestre).
 DIAS_MAX_COLETA_RECENTE = 90
 
-# Bounding box provisória para checagem de sanidade de coordenadas na Bacia do Rio Ceará-Mirim (RN).
-# Não substitui validação por polígono; evita inversão de lat/lng ou erros grosseiros de digitação.
-# TODO: substituir pelos quatro limites oficiais do GeoJSON da bacia.
-# Atenção: BACIA_LNG_MIN (-36.50) pode ficar curta caso Angicos faça parte da bacia.
+# Bounding box oficial da Bacia Hidrográfica do Rio Ceará-Mirim (RN),
+# cobrindo os 16 municípios do Decreto Estadual RN nº 21.779/2010.
 BACIA_LAT_MIN = -6.05
-BACIA_LAT_MAX = -5.30
-BACIA_LNG_MIN = -36.50
-BACIA_LNG_MAX = -35.10
+BACIA_LAT_MAX = -5.20
+BACIA_LNG_MIN = -36.60
+BACIA_LNG_MAX = -35.15
+
+# Municípios da Bacia Hidrográfica do Rio Ceará-Mirim (Decreto Estadual RN nº 21.779/2010).
+MUNICIPIOS_BACIA_CEARA_MIRIM: tuple[tuple[str, str, str], ...] = (
+    ("Angicos", "RN", "2400802"),
+    ("Bento Fernandes", "RN", "2401602"),
+    ("Caiçara do Rio do Vento", "RN", "2401909"),
+    ("Ceará-Mirim", "RN", "2402600"),
+    ("Extremoz", "RN", "2403608"),
+    ("Fernando Pedrosa", "RN", "2403657"),
+    ("Jardim de Angicos", "RN", "2405504"),
+    ("João Câmara", "RN", "2405801"),
+    ("Lajes", "RN", "2406700"),
+    ("Pedra Preta", "RN", "2409605"),
+    ("Pedro Avelino", "RN", "2409704"),
+    ("Poço Branco", "RN", "2410108"),
+    ("Riachuelo", "RN", "2410900"),
+    ("Rui Barbosa", "RN", "2411106"),
+    ("São Tomé", "RN", "2412906"),
+    ("Taipu", "RN", "2413904"),
+)
 
 # Restrições de upload de imagem das denúncias.
 TAMANHO_MAX_FOTO_BYTES = 5 * 1024 * 1024  # 5 MB
