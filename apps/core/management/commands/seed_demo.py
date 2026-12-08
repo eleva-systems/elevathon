@@ -1,4 +1,4 @@
-"""Management command idempotente para popular dados demonstrativos do ÁguaClara CM.
+"""Management command idempotente para popular dados demonstrativos do Águas Claras.
 
 Todos os registros demonstrativos são marcados com `is_demonstrativo=True`.
 Carrega as fixtures oficiais CONAMA 357/2005 (Classes 1, 2 e 3 + RegraUsoAgua) e
@@ -127,44 +127,52 @@ class Command(BaseCommand):
         return admin_user, tecnico_user
 
     def _criar_territorio(self) -> list[ZonaColeta]:
-        municipio, _ = Municipio.objects.get_or_create(
-            nome="Ceará-Mirim",
-            uf="RN",
-            defaults={
-                "codigo_ibge": "2402600",
-                "is_demonstrativo": True,
-            },
-        )
-        if municipio.codigo_ibge != "2402600":
-            municipio.codigo_ibge = "2402600"
-            municipio.save(update_fields=["codigo_ibge"])
+        """Cria os três trechos sobre o traçado do rio, nos pontos de coleta do IGARN.
 
+        As coordenadas são o vértice do traçado (frontend/public/geo/rio-ceara-mirim.geojson)
+        mais próximo de cada ponto publicado no GeoSIG do IGARN; os valores das coletas
+        continuam demonstrativos.
+        """
         definicoes_zonas = [
             (
                 1,
                 "Montante (Demonstrativo)",
-                "Trecho superior demonstrativo do Rio Ceará-Mirim.",
-                -5.6210,
-                -35.4820,
+                "Trecho superior demonstrativo, junto à Barragem de Poço Branco "
+                "(ponto de coleta do IGARN).",
+                ("Poço Branco", "2410108"),
+                -5.6355,
+                -35.6600,
             ),
             (
                 2,
                 "Centro (Demonstrativo)",
-                "Trecho urbano central demonstrativo do Rio Ceará-Mirim.",
-                -5.6345,
-                -35.4255,
+                "Trecho médio demonstrativo, na ponte da BR-406 em Taipu "
+                "(ponto de coleta do IGARN).",
+                ("Taipu", "2413904"),
+                -5.6200,
+                -35.6052,
             ),
             (
                 3,
                 "Jusante (Demonstrativo)",
-                "Trecho inferior demonstrativo do Rio Ceará-Mirim.",
-                -5.6520,
-                -35.3610,
+                "Trecho inferior demonstrativo, a jusante da cidade de Ceará-Mirim, "
+                "na Usina São Francisco (ponto de coleta do IGARN).",
+                ("Ceará-Mirim", "2402600"),
+                -5.6324,
+                -35.4128,
             ),
         ]
 
         zonas = []
-        for ordem, nome, descricao, lat, lng in definicoes_zonas:
+        for ordem, nome, descricao, (nome_municipio, codigo_ibge), lat, lng in definicoes_zonas:
+            municipio, _ = Municipio.objects.get_or_create(
+                nome=nome_municipio,
+                uf="RN",
+                defaults={"codigo_ibge": codigo_ibge, "is_demonstrativo": True},
+            )
+            if municipio.codigo_ibge != codigo_ibge:
+                municipio.codigo_ibge = codigo_ibge
+                municipio.save(update_fields=["codigo_ibge"])
             zona, _ = ZonaColeta.objects.get_or_create(
                 municipio=municipio,
                 nome=nome,
@@ -306,8 +314,8 @@ class Command(BaseCommand):
                 "endereco": "Rua Demonstrativa, s/n — Centro",
                 "referencia": "Próximo à ponte principal",
                 "zona_coleta": zonas[1],
-                "latitude": -5.6348,
-                "longitude": -35.4250,
+                "latitude": -5.6203,
+                "longitude": -35.6047,
                 "canal": CanalDenuncia.SITE,
                 "status": StatusDenuncia.RECEBIDA,
                 "dias_atras": 2,
@@ -323,8 +331,8 @@ class Command(BaseCommand):
                 "endereco": "Travessa Demonstrativa, 120",
                 "referencia": "Atrás da antiga estação",
                 "zona_coleta": zonas[1],
-                "latitude": -5.6355,
-                "longitude": -35.4238,
+                "latitude": -5.6210,
+                "longitude": -35.6035,
                 "canal": CanalDenuncia.SITE,
                 "status": StatusDenuncia.EM_ANALISE,
                 "dias_atras": 8,
@@ -347,8 +355,8 @@ class Command(BaseCommand):
                 "endereco": "Estrada Vicinal Demonstrativa, km 4",
                 "referencia": "Próximo à passagem molhada",
                 "zona_coleta": zonas[0],
-                "latitude": -5.6221,
-                "longitude": -35.4805,
+                "latitude": -5.6366,
+                "longitude": -35.6585,
                 "canal": CanalDenuncia.WHATSAPP,
                 "status": StatusDenuncia.ENCAMINHADA,
                 "dias_atras": 15,
@@ -377,8 +385,8 @@ class Command(BaseCommand):
                 "endereco": "Rua do Mercado Demonstrativa, s/n — Centro",
                 "referencia": "Saída da galeria pluvial",
                 "zona_coleta": zonas[1],
-                "latitude": -5.6340,
-                "longitude": -35.4262,
+                "latitude": -5.6195,
+                "longitude": -35.6059,
                 "canal": CanalDenuncia.SITE,
                 "status": StatusDenuncia.RESOLVIDA,
                 "dias_atras": 52,
@@ -415,8 +423,8 @@ class Command(BaseCommand):
                 "endereco": "Estrada da Várzea Demonstrativa, s/n",
                 "referencia": "Próximo ao açude lateral",
                 "zona_coleta": zonas[2],
-                "latitude": -5.6531,
-                "longitude": -35.3595,
+                "latitude": -5.6335,
+                "longitude": -35.4113,
                 "canal": CanalDenuncia.TELEGRAM,
                 "status": StatusDenuncia.SEM_MELHORA,
                 "dias_atras": 25,
@@ -443,8 +451,8 @@ class Command(BaseCommand):
                 "endereco": "Sítio Demonstrativo",
                 "referencia": "Entrada da comunidade",
                 "zona_coleta": zonas[0],
-                "latitude": -5.6202,
-                "longitude": -35.4831,
+                "latitude": -5.6347,
+                "longitude": -35.6611,
                 "canal": CanalDenuncia.SITE,
                 "status": StatusDenuncia.ARQUIVADA,
                 "dias_atras": 12,

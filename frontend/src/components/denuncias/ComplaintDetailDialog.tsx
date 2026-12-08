@@ -344,7 +344,7 @@ export function ComplaintDetailDialog({
           {/* Ação 1: Máquina de estados */}
           <form
             onSubmit={(e) => void handleAlterarStatus(e)}
-            className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4"
+            className="space-y-3 rounded-xl border border-sky-200 bg-brand-ice p-4"
           >
             <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
               <ShieldCheck className="size-4 text-brand-dark" />

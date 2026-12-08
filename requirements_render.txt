@@ -1,0 +1,9 @@
+# Dependências extras só do deploy no Render (ver DECISIONS.md, "Deploy no Render").
+-r requirements.txt
+gunicorn==27.0.1
+uvicorn==0.56.0
+whitenoise==6.12.0
+dj-database-url==3.1.2
+psycopg2-binary==2.9.13
+cloudinary==1.47.0
+django-cloudinary-storage==0.3.0

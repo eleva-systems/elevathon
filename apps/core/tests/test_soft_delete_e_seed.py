@@ -1,5 +1,8 @@
 """Testes de SoftDeleteManager, unicidade entre excluídos e idempotência do seed_demo."""
 
+import json
+from pathlib import Path
+
 from django.core.management import call_command
 from django.db import IntegrityError, transaction
 from django.test import TestCase
@@ -17,6 +20,7 @@ from apps.core.constants import DIAS_MAX_COLETA_RECENTE
 from apps.denuncias.models import CategoriaDenuncia, Denuncia, HistoricoStatus
 from apps.denuncias.services import obter_estatisticas_publicas
 from apps.territorio.models import Municipio, ZonaColeta
+from apps.territorio.services.localizacao import distancia_haversine_km
 from apps.usuarios.models import Operador
 
 
@@ -106,7 +110,7 @@ class SeedDemoTestCase(TestCase):
         call_command("seed_demo", verbosity=0)
 
         self.assertEqual(Operador.objects.count(), 2)
-        self.assertEqual(Municipio.objects.count(), 1)
+        self.assertEqual(Municipio.objects.count(), 3)
         self.assertEqual(ZonaColeta.objects.count(), 3)
         self.assertEqual(Coleta.objects.count(), 39)
         self.assertEqual(Denuncia.objects.count(), 6)
@@ -141,8 +145,8 @@ class SeedDemoTestCase(TestCase):
             },
         )
 
-        municipio = Municipio.objects.first()
-        self.assertEqual(municipio.codigo_ibge, "2402600")
+        municipio = Municipio.objects.get(codigo_ibge="2402600")
+        self.assertEqual(municipio.nome, "Ceará-Mirim")
         self.assertTrue(municipio.is_demonstrativo)
         for zona in ZonaColeta.objects.all():
             self.assertIsNotNone(zona.latitude)
@@ -205,3 +209,46 @@ class SeedDemoNarrativaTestCase(TestCase):
         self.assertEqual(caso["coleta_referencia"]["status_qualidade"], StatusQualidade.CRITICO)
         self.assertNotEqual(caso["coleta_verificacao"]["status_qualidade"], StatusQualidade.CRITICO)
         self.assertEqual(caso["zona"], self.zonas[2].nome)
+
+
+class SeedDemoTrechosNoRioTestCase(TestCase):
+    """Os trechos ficam sobre o traçado do rio, nos pontos de coleta do IGARN."""
+
+    TRACADO = Path(__file__).resolve().parents[3] / "frontend/public/geo/rio-ceara-mirim.geojson"
+
+    def setUp(self):
+        call_command("seed_demo", verbosity=0)
+        self.zonas = {z.ordem: z for z in ZonaColeta.objects.select_related("municipio")}
+
+    def test_cada_trecho_fica_no_municipio_do_ponto_igarn(self):
+        self.assertEqual(self.zonas[1].municipio.codigo_ibge, "2410108")  # Poço Branco
+        self.assertEqual(self.zonas[2].municipio.codigo_ibge, "2413904")  # Taipu
+        self.assertEqual(self.zonas[3].municipio.codigo_ibge, "2402600")  # Ceará-Mirim
+        self.assertTrue(all(z.municipio.is_demonstrativo for z in self.zonas.values()))
+
+    def test_trechos_ficam_sobre_o_tracado_e_em_ordem_rio_abaixo(self):
+        coords = json.loads(self.TRACADO.read_text(encoding="utf-8"))["features"][0]["geometry"][
+            "coordinates"
+        ]
+        indices = []
+        for ordem in (1, 2, 3):
+            zona = self.zonas[ordem]
+            distancias = [
+                distancia_haversine_km(zona.latitude, zona.longitude, lat, lng)
+                for lng, lat in coords
+            ]
+            menor = min(distancias)
+            self.assertLess(menor, 0.02, f"{zona.nome} está a {menor * 1000:.0f} m do rio")
+            indices.append(distancias.index(menor))
+        self.assertEqual(indices, sorted(indices))
+
+    def test_denuncias_da_seed_ficam_perto_do_proprio_trecho(self):
+        for denuncia in Denuncia.objects.select_related("zona_coleta"):
+            zona = denuncia.zona_coleta
+            self.assertLess(
+                distancia_haversine_km(
+                    denuncia.latitude, denuncia.longitude, zona.latitude, zona.longitude
+                ),
+                1.0,
+                denuncia.protocolo,
+            )
