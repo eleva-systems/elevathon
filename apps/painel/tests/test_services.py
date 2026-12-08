@@ -195,7 +195,7 @@ class DashboardServiceTestCase(TestCase):
             ],
         )
 
-        # Sem dados no período anterior -> variações = None
+        # Sem dados no período anterior -> variações = None e medias_parametros = {}
         dash_sem_anterior = obter_dashboard(
             data_inicio=date(2026, 7, 1),
             data_fim=date(2026, 7, 30),
@@ -205,6 +205,77 @@ class DashboardServiceTestCase(TestCase):
         self.assertIsNone(
             dash_sem_anterior["comparacao_periodo_anterior"]["variacao_taxa_conformidade"]
         )
+        self.assertEqual(dash_sem_anterior["comparacao_periodo_anterior"]["medias_parametros"], {})
+        self.assertIsNone(dash_sem_anterior["parametro_serie"])
+        self.assertIsNone(dash_sem_anterior["serie_parametro"])
+
+    def test_dashboard_serie_parametro_exclui_abaixo_lq_e_traz_medias_anteriores(self):
+        # Período anterior: 01/09 a 30/09
+        cadastrar_coleta(
+            zona_coleta=self.zona_montante,
+            responsavel=self.tecnico,
+            data_hora=timezone.make_aware(datetime(2026, 9, 10, 10, 0)),
+            parametros={"od": 6.0, "ph": 7.0},
+        )
+        cadastrar_coleta(
+            zona_coleta=self.zona_montante,
+            responsavel=self.tecnico,
+            data_hora=timezone.make_aware(datetime(2026, 9, 20, 10, 0)),
+            parametros={"od": 8.0, "ph": 7.4},
+        )
+
+        # Período atual: 01/10 a 30/10 (dia 10 tem 1 exato e 1 <LQ; dia 12 tem apenas <LQ)
+        cadastrar_coleta(
+            zona_coleta=self.zona_montante,
+            responsavel=self.tecnico,
+            data_hora=timezone.make_aware(datetime(2026, 10, 10, 9, 0)),
+            parametros={"fosforo_total": 0.04, "od": 7.0},
+        )
+        cadastrar_coleta(
+            zona_coleta=self.zona_montante,
+            responsavel=self.tecnico,
+            data_hora=timezone.make_aware(datetime(2026, 10, 10, 15, 0)),
+            parametros={"fosforo_total": 0.08, "od": 7.5},
+        )
+        cadastrar_coleta(
+            zona_coleta=self.zona_montante,
+            responsavel=self.tecnico,
+            data_hora=timezone.make_aware(datetime(2026, 10, 10, 17, 0)),
+            parametros={"od": 7.2},
+            parametros_abaixo_lq={"fosforo_total": "<0,01"},
+        )
+        cadastrar_coleta(
+            zona_coleta=self.zona_montante,
+            responsavel=self.tecnico,
+            data_hora=timezone.make_aware(datetime(2026, 10, 12, 9, 0)),
+            parametros={"od": 6.8},
+            parametros_abaixo_lq={"fosforo_total": "<LD"},
+        )
+
+        dash = obter_dashboard(
+            data_inicio=date(2026, 10, 1),
+            data_fim=date(2026, 10, 30),
+            zona_id=self.zona_montante.pk,
+            parametro="fosforo_total",
+        )
+
+        self.assertEqual(dash["parametro_serie"], "fosforo_total")
+        self.assertEqual(
+            dash["serie_parametro"],
+            [
+                {"data": "2026-10-10", "media": 0.06, "qtd_exatos": 2, "qtd_abaixo_lq": 1},
+                {"data": "2026-10-12", "media": None, "qtd_exatos": 0, "qtd_abaixo_lq": 1},
+            ],
+        )
+
+        medias_ant = dash["comparacao_periodo_anterior"]["medias_parametros"]
+        self.assertAlmostEqual(medias_ant["od"]["media"], 7.0)
+        self.assertAlmostEqual(medias_ant["ph"]["media"], 7.2)
+
+        from django.core.exceptions import ValidationError
+
+        with self.assertRaises(ValidationError):
+            obter_dashboard(parametro="teor_oleos_graxas")
 
 
 class MapaPublicoServiceTestCase(TestCase):

@@ -301,12 +301,13 @@ Todos os endpoints de planilhas exigem **`IsTecnico`**.
 
 ### `GET /api/v1/painel/dashboard/`
 - **Permissão:** `AllowAny`
-- **Query params:** `data_inicio`, `data_fim` (`YYYY-MM-DD`), `municipio_id`, `zona_id`.
+- **Query params:** `data_inicio`, `data_fim` (`YYYY-MM-DD`), `municipio_id`, `zona_id`, `parametro` (opcional, qualquer parâmetro numérico para série diária).
 - **Resposta `200`:**
   - `qualidade_geral`: `total_coletas`, `total_avaliadas`, `total_bom`, `total_atencao`, `total_critico`, `total_sem_dados`, `taxa_conformidade` (`(BOM + ATENCAO) / total_avaliadas`, `null` se 0 avaliadas), `taxa_apenas_bom`, `ultima_coleta_em`, `coletas_com_abaixo_lq`, `coletas_salinidade_fora_escopo`.
-  - `comparacao_periodo_anterior`: janela imediatamente anterior de mesma duração quando `data_inicio` e `data_fim` são informados (`variacao_taxa_conformidade` e `variacao_taxa_apenas_bom`, `null` se indisponível).
+  - `comparacao_periodo_anterior`: janela imediatamente anterior de mesma duração quando `data_inicio` e `data_fim` são informados (`variacao_taxa_conformidade`, `variacao_taxa_apenas_bom` e `medias_parametros` do período anterior; vazio/`null` se indisponível).
   - `medias_parametros`: por parâmetro numérico, média/mínimo/máximo apenas de valores exatos + `qtd_exatos`, `qtd_abaixo_lq`, `tem_valores_abaixo_lq`.
-  - `serie_evolucao`: agregação diária ordenada no fuso `America/Fortaleza`.
+  - `serie_evolucao`: agregação diária de status e conformidade ordenada no fuso `America/Fortaleza`.
+  - `parametro_serie` e `serie_parametro`: quando `?parametro=` é informado, série diária (`data`, `media`, `qtd_exatos`, `qtd_abaixo_lq`) excluindo valores `<LQ` da média; caso contrário `null`.
   - `top_parametros_criticos`: ranking de parâmetros com mais ocorrências fora do limite.
 
 ### `GET /api/v1/painel/mapa/`

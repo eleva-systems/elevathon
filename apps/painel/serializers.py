@@ -2,7 +2,7 @@
 
 from rest_framework import serializers
 
-from apps.coletas.models import PARAMETRO_CHOICES, StatusQualidade
+from apps.coletas.models import PARAMETRO_CHOICES, PARAMETROS_NUMERICOS, StatusQualidade
 from apps.denuncias.models import CategoriaDenuncia, StatusDenuncia
 from apps.painel.services import MODOS_MAPA_PERMITIDOS
 
@@ -14,6 +14,10 @@ class DashboardQuerySerializer(serializers.Serializer):
     data_fim = serializers.DateField(required=False)
     municipio_id = serializers.IntegerField(required=False, min_value=1)
     zona_id = serializers.IntegerField(required=False, min_value=1)
+    parametro = serializers.ChoiceField(
+        choices=sorted(PARAMETROS_NUMERICOS),
+        required=False,
+    )
 
 
 class MapaQuerySerializer(serializers.Serializer):

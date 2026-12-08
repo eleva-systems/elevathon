@@ -54,17 +54,28 @@ class PainelApiTestCase(TestCase):
         )
         alterar_status(den, StatusDenuncia.EM_ANALISE, self.tecnico)
 
-        # Dashboard público
+        # Dashboard público com série por parâmetro
         dash = self.client.get(
             f"/api/v1/painel/dashboard/?data_inicio=2026-11-01&data_fim=2026-11-30"
-            f"&municipio_id={self.municipio.pk}"
+            f"&municipio_id={self.municipio.pk}&parametro=od"
         )
         self.assertEqual(dash.status_code, 200)
-        self.assertEqual(dash.json()["qualidade_geral"]["taxa_conformidade"], 100.0)
+        dash_body = dash.json()
+        self.assertEqual(dash_body["qualidade_geral"]["taxa_conformidade"], 100.0)
+        self.assertEqual(dash_body["parametro_serie"], "od")
+        self.assertEqual(
+            dash_body["serie_parametro"],
+            [{"data": "2026-11-20", "media": 7.1, "qtd_exatos": 1, "qtd_abaixo_lq": 0}],
+        )
+        self.assertIn("medias_parametros", dash_body["comparacao_periodo_anterior"])
 
         # Query inválida -> 400 padronizado
         self.assertEqual(
             self.client.get("/api/v1/painel/dashboard/?data_inicio=invalida").status_code,
+            400,
+        )
+        self.assertEqual(
+            self.client.get("/api/v1/painel/dashboard/?parametro=invalido").status_code,
             400,
         )
 

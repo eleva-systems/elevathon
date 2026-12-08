@@ -13,9 +13,9 @@ class DashboardView(APIView):
     """Retorna cards de qualidade, médias, série temporal e comparação com período anterior.
 
     Método: GET | URL: /api/v1/painel/dashboard/ | Permissão: AllowAny
-    Entrada (query): data_inicio?, data_fim?, municipio_id?, zona_id?
+    Entrada (query): data_inicio?, data_fim?, municipio_id?, zona_id?, parametro?
     Saída (200): qualidade_geral, comparacao_periodo_anterior, medias_parametros,
-                 serie_evolucao e top_parametros_criticos.
+                 serie_evolucao, parametro_serie, serie_parametro e top_parametros_criticos.
     """
 
     permission_classes = [AllowAny]
@@ -30,5 +30,6 @@ class DashboardView(APIView):
             data_fim=filtros.get("data_fim"),
             municipio_id=filtros.get("municipio_id"),
             zona_id=filtros.get("zona_id"),
+            parametro=filtros.get("parametro"),
         )
         return Response(dados, status=status.HTTP_200_OK)

@@ -7,6 +7,7 @@ from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
 from typing import Any
 
+from django.core.exceptions import ValidationError
 from django.db.models import QuerySet
 from django.utils import timezone
 
@@ -130,6 +131,46 @@ def _construir_serie_evolucao(coletas: list[Coleta]) -> list[dict[str, Any]]:
     return serie
 
 
+def _construir_serie_parametro(
+    coletas: list[Coleta],
+    parametro: str,
+) -> list[dict[str, Any]]:
+    """Agrega média diária de um parâmetro numérico no fuso do projeto, excluindo `<LQ`."""
+    agrupado: dict[str, list[Coleta]] = defaultdict(list)
+    for coleta in coletas:
+        dia_local = timezone.localtime(coleta.data_hora).date().isoformat()
+        agrupado[dia_local].append(coleta)
+
+    serie: list[dict[str, Any]] = []
+    for dia in sorted(agrupado.keys()):
+        valores_exatos: list[float] = []
+        qtd_abaixo_lq = 0
+
+        for coleta in agrupado[dia]:
+            abaixo_lq = coleta.parametros_abaixo_lq or {}
+            if parametro in abaixo_lq:
+                qtd_abaixo_lq += 1
+                continue
+            valor = getattr(coleta, parametro)
+            if valor is not None:
+                valores_exatos.append(float(valor))
+
+        if not valores_exatos and qtd_abaixo_lq == 0:
+            continue
+
+        serie.append(
+            {
+                "data": dia,
+                "media": round(sum(valores_exatos) / len(valores_exatos), 4)
+                if valores_exatos
+                else None,
+                "qtd_exatos": len(valores_exatos),
+                "qtd_abaixo_lq": qtd_abaixo_lq,
+            }
+        )
+    return serie
+
+
 def _calcular_top_parametros_criticos(
     coletas: list[Coleta],
     *,
@@ -151,6 +192,7 @@ def obter_dashboard(
     data_fim: date | datetime | None = None,
     municipio_id: int | None = None,
     zona_id: int | None = None,
+    parametro: str | None = None,
     classe_conama: int = CLASSE_REFERENCIA_PADRAO,
     agora: datetime | None = None,
 ) -> dict[str, Any]:
@@ -160,7 +202,13 @@ def obter_dashboard(
     - Comparação com período anterior calculada apenas quando `data_inicio` e `data_fim`
       formam um intervalo fechado; se o período anterior não tiver avaliadas, variações = `None`.
     - Médias por parâmetro excluem entradas em `parametros_abaixo_lq`, sinalizando sua presença.
+    - Quando `parametro` é informado (parâmetro numérico), devolve também `serie_parametro`.
     """
+    if parametro is not None and parametro not in PARAMETROS_NUMERICOS:
+        raise ValidationError(
+            {"parametro": "Parâmetro numérico inválido para série temporal do dashboard."}
+        )
+
     tz_projeto = timezone.get_default_timezone()
     if agora is None:
         referencia_em = timezone.now()
@@ -199,6 +247,7 @@ def obter_dashboard(
         "taxa_apenas_bom": None,
         "variacao_taxa_conformidade": None,
         "variacao_taxa_apenas_bom": None,
+        "medias_parametros": {},
     }
     if inicio_dt is not None and fim_dt is not None and fim_dt >= inicio_dt:
         duracao = fim_dt - inicio_dt
@@ -232,6 +281,7 @@ def obter_dashboard(
             "taxa_apenas_bom": resumo_ant["taxa_apenas_bom"],
             "variacao_taxa_conformidade": variacao_conf,
             "variacao_taxa_apenas_bom": variacao_bom,
+            "medias_parametros": _calcular_medias_parametros(coletas_anteriores),
         }
 
     return {
@@ -250,6 +300,8 @@ def obter_dashboard(
         "comparacao_periodo_anterior": comparacao_periodo_anterior,
         "medias_parametros": _calcular_medias_parametros(coletas),
         "serie_evolucao": _construir_serie_evolucao(coletas),
+        "parametro_serie": parametro,
+        "serie_parametro": _construir_serie_parametro(coletas, parametro) if parametro else None,
         "top_parametros_criticos": _calcular_top_parametros_criticos(
             coletas, classe_conama=classe_conama
         ),
