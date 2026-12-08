@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "apps.usuarios",
     "apps.territorio",
     "apps.coletas",
+    "apps.planilhas",
     "apps.denuncias",
 ]
 

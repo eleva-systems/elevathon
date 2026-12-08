@@ -1,0 +1,7 @@
+from django.apps import AppConfig
+
+
+class PlanilhasConfig(AppConfig):
+    default_auto_field = "django.db.models.BigAutoField"
+    name = "apps.planilhas"
+    verbose_name = "Importação e Exportação de Planilhas"
