@@ -37,3 +37,9 @@ class SpaIndexTestCase(TestCase):
             resposta = self.client.get("/api/v1/nao-existe/")
         self.assertEqual(resposta.status_code, 404)
         self.assertNotIn("Águas Claras", resposta.content.decode())
+
+    def test_referrer_policy_envia_origem_para_os_tiles_do_osm(self) -> None:
+        # O OpenStreetMap bloqueia tiles pedidos sem Referer ("Access blocked").
+        with override_settings(FRONTEND_DIST=self.dist):
+            resposta = self.client.get("/mapa")
+        self.assertEqual(resposta["Referrer-Policy"], "strict-origin-when-cross-origin")
