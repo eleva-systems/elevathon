@@ -1,5 +1,7 @@
 """Testes dos services de protocolo e CRUD de coletas (CDU-003, CDU-004 e CDU-005)."""
 
+from unittest.mock import patch
+
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.utils import timezone
@@ -53,6 +55,24 @@ class ProtocoloColetaServiceTestCase(TestCase):
             protocolo="COL-9999",
         )
         self.assertEqual(gerar_protocolo_coleta(), "COL-10000")
+
+    def test_cadastrar_coleta_faz_retry_quando_ocorre_colisao_de_protocolo(self):
+        cadastrar_coleta(
+            zona_coleta=self.zona,
+            responsavel=self.operador,
+            data_hora=timezone.now(),
+            protocolo="COL-0001",
+        )
+        with patch(
+            "apps.coletas.services.coletas.gerar_protocolo_coleta",
+            side_effect=["COL-0001", "COL-0002"],
+        ):
+            nova = cadastrar_coleta(
+                zona_coleta=self.zona,
+                responsavel=self.operador,
+                data_hora=timezone.now(),
+            )
+        self.assertEqual(nova.protocolo, "COL-0002")
 
 
 class ColetasCrudServiceTestCase(TestCase):

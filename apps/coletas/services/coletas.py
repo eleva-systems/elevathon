@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import Any
 
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 
 from apps.coletas.models import (
     PARAMETROS_COLETA,
@@ -22,6 +22,7 @@ from apps.territorio.models import ZonaColeta
 from apps.usuarios.models import Operador
 
 _NAO_INFORMADO = object()
+_MAX_TENTATIVAS_PROTOCOLO = 5
 _SET_PARAMETROS_COLETA = set(PARAMETROS_COLETA)
 _SET_PARAMETROS_NUMERICOS = set(PARAMETROS_NUMERICOS)
 
@@ -113,8 +114,8 @@ def cadastrar_coleta(
     if data_hora is None:
         raise ValidationError({"data_hora": ["A data e hora da coleta são obrigatórias."]})
 
-    protocolo_final: str
-    if protocolo is not None and str(protocolo).strip():
+    protocolo_automatico = not (protocolo is not None and str(protocolo).strip())
+    if not protocolo_automatico:
         protocolo_final = str(protocolo).strip()
         if Coleta.todos_objetos.filter(protocolo=protocolo_final).exists():
             raise ValidationError({"protocolo": ["Já existe uma coleta com este protocolo."]})
@@ -154,7 +155,21 @@ def cadastrar_coleta(
     if calcular_status_fn is not None:
         coleta.status_qualidade = calcular_status_fn(coleta)
 
-    coleta.save()
+    if not protocolo_automatico:
+        coleta.save()
+        return coleta
+
+    for tentativa in range(_MAX_TENTATIVAS_PROTOCOLO):
+        try:
+            with transaction.atomic():
+                coleta.save()
+            return coleta
+        except IntegrityError:
+            if tentativa == _MAX_TENTATIVAS_PROTOCOLO - 1:
+                raise
+            coleta.pk = None
+            coleta.protocolo = gerar_protocolo_coleta()
+
     return coleta
 
 
