@@ -3,6 +3,8 @@
 
 [tool.ruff]
 line-length = 100
+# Migrations são geradas pelo Django e doc/ contém exemplos didáticos em markdown.
+extend-exclude = ["**/migrations/*.py", "doc/**"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
@@ -11,7 +13,6 @@ select = ["E", "F", "I", "B", "UP"]
 quote-style = "double"
 
 [tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
 python_files = ["test_*.py"]
 addopts = "-ra"
-# Ao criar o projeto Django, defina o módulo de settings para o pytest-django, por exemplo:
-# DJANGO_SETTINGS_MODULE = "config.settings"

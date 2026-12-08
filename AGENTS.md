@@ -2,10 +2,10 @@
 
 ## 1. Contexto do projeto
 
-Este repositório pertence a um projeto que será desenvolvido durante um hackathon. A temática ainda não está definida.
+Este repositório pertence à plataforma **ÁguaClara CM** (nome provisório centralizado em `apps/core/constants.py`), voltada ao monitoramento da qualidade da água da Bacia Hidrográfica do Rio Ceará-Mirim (RN), em apoio ao CBH-CM.
 
-- A aplicação futura será web, monolítica, desenvolvida em **Python com Django**.
-- Quando o desenvolvimento começar, a documentação técnica e funcional estará em `doc/`.
+- A aplicação backend é um monolito em **Python com Django 5.2 LTS + Django REST Framework + SQLite**, consumido pela SPA frontend em **React + TypeScript + Vite + Tailwind CSS** localizada em `frontend/`.
+- A documentação técnica e funcional está em `doc/`.
 - `doc/` é a fonte de verdade sobre domínio, requisitos, banco de dados, casos de uso, protótipos e decisões de projeto.
 - Este arquivo (`AGENTS.md`) é a fonte principal das instruções para qualquer agente de IA.
 - Arquivos específicos de agentes (`.claude/CLAUDE.md` para o Claude Code; `.agents/GEMINI.md` para o Google Antigravity) devem ser consistentes com este documento e nunca contradizê-lo.
@@ -15,17 +15,39 @@ Antes de implementar qualquer tarefa, leia este arquivo e os documentos relevant
 
 ## 2. Escopo atual
 
-O projeto ainda não possui aplicação Django implementada. Não crie código de aplicação, apps, models, views, forms, URLs, migrations ou services sem uma solicitação explícita e sem consultar a documentação do projeto.
+O desenvolvimento segue etapas incrementais: **backend** (models → services → views/API) → **frontend React** → **bot**. Não adicione bibliotecas nem funcionalidades fora da etapa solicitada (ex.: `shapely`, GeoJSON, PDF, CORS, JWT ou bot) sem decisão registrada em `DECISIONS.md`.
 
 ## 3. Arquitetura
 
-A arquitetura será um **monolito Django** com responsabilidades bem definidas e o seguinte fluxo padrão para operações com regras de negócio:
+A arquitetura é um **monolito Django + DRF** organizado em `config/` e `apps/`, com fluxo padrão para operações com regras de negócio:
 
 ```text
-View → Service → Model
+View (DRF + Serializer) → Service → Model
 ```
 
-A estrutura concreta das apps será definida quando o domínio for conhecido. Não crie camadas, pastas ou abstrações genéricas antes da necessidade real.
+### Apps e direção de dependências
+
+- `config/`: configurações (`settings.py` via `os.environ`) e roteamento raiz (`urls.py`).
+- `apps/core/`: constantes globais (`NOME_PROJETO`, limites provisórios), permissões compartilhadas (`IsTecnico`, `IsAdministrador`), validadores e managers de soft delete. **Não importa apps de domínio** (única exceção: o management command `seed_demo`).
+- `apps/usuarios/`: `Operador` (`AUTH_USER_MODEL`, login por e-mail), grupos (`Administrador`, `Técnico`), autenticação por sessão e gestão de operadores.
+- `apps/territorio/`: `Municipio` e `ZonaColeta`.
+- `apps/coletas/`: `Coleta`, `LimiteReferencia`, `RegraUsoAgua`, cálculo de qualidade e semáforo de uso da água. **Não importa `denuncias` nem `painel`.**
+- `apps/planilhas/`: importação em 2 passos (preview + confirmação atômica) e exportação `.xlsx`/`.csv`.
+- `apps/denuncias/`: `Denuncia`, `HistoricoStatus`, registro anônimo canal-agnóstico, análise técnica e estatísticas públicas. Pode importar `coletas`, `territorio` e `usuarios`.
+- `apps/painel/`: consultas agregadas somente leitura (sem models) para dashboard e mapa. Pode importar `coletas`, `denuncias` e `territorio`.
+
+Cada app com lógica organiza seus módulos em pacotes `services/` e `views/`, além de `models.py`, `serializers.py`, `urls.py` e `tests/`.
+
+### Frontend (`frontend/`)
+
+A interface web é uma SPA em **React 19 + TypeScript + Vite + Tailwind CSS v4** (`react-router-dom`, Leaflet, Recharts, Radix Dialog, Sonner) organizada em:
+
+- `frontend/src/types/api.ts`: contratos TypeScript espelhando exatamente `/api/v1/`.
+- `frontend/src/lib/api.ts`: cliente HTTP centralizado com `credentials: "include"`, obtenção automática de cookie CSRF (`/api/v1/auth/csrf/`) e envio de `X-CSRFToken`.
+- `frontend/src/contexts/AuthContext.tsx`: estado de sessão real (`/api/v1/auth/me/`, `login`, `logout`).
+- `frontend/src/pages/` e `frontend/src/components/`: telas (`DashboardPage`, `MapPage`, `ComplaintsPage`, `LoginPage`, `AdminPage`) e modais/componentes de domínio (`coletas`, `denuncias`, `mapa`, `planilhas`, `common`, `layout`, `ui`).
+- Em desenvolvimento, `frontend/vite.config.ts` faz proxy de `/api` e `/media` para `http://127.0.0.1:8000` (sem CORS).
+- Regras permanentes no frontend: nunca introduzir mocks ou dados fictícios; nunca coletar contato/PII em denúncias; nunca exibir coordenadas exatas de denúncias no mapa público; sanitizar strings antes de inserir em HTML de popups do Leaflet.
 
 ### Views
 
@@ -141,9 +163,8 @@ O uso de Mixins para permissões é **opcional** e deve ser avaliado caso a caso
 - Mantenha testes determinísticos, isolados e independentes de serviços externos; use mocks apenas nas fronteiras.
 - Não remova ou desabilite testes para fazer uma alteração passar.
 - Execute as verificações antes de abrir um Pull Request:
-  - `ruff check .`
-  - `ruff format --check .`
-  - `pytest`
+  - Backend: `ruff check .`, `ruff format --check .`, `pytest`
+  - Frontend (em `frontend/`, requer Node.js 20+): `npm run typecheck`, `npm run build`
 - Prepare o ambiente com `python -m venv .venv`, ative-o e instale as dependências de `requirements.txt` e `requirements-dev.txt`.
 - Ao criar o projeto Django, defina `DJANGO_SETTINGS_MODULE` em `pyproject.toml` para que o `pytest-django` encontre as configurações.
 - Mantenha os comandos reais atualizados neste arquivo quando o ambiente mudar.
