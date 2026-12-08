@@ -1,0 +1,7 @@
+-r requirements.txt
+
+# Ferramental de desenvolvimento.
+# Versões serão fixadas no início do desenvolvimento.
+ruff
+pytest
+pytest-django
