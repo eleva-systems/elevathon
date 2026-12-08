@@ -7,7 +7,7 @@ from typing import Any
 from django.core.exceptions import ValidationError
 
 from apps.coletas.models import PARAMETROS_BOOLEANOS, PARAMETROS_NUMERICOS, Coleta
-from apps.coletas.services.coletas import _validar_parametros_e_coordenadas
+from apps.coletas.services.validacao import validar_parametros_e_coordenadas
 from apps.planilhas.services.leitura import (
     CAMPOS_INTEIROS,
     ler_planilha,
@@ -257,7 +257,7 @@ def analisar_planilha(arquivo, responsavel: Operador) -> AnalisePlanilha:
             for chave, valor in parametros.items():
                 setattr(candidata, chave, valor)
             try:
-                _validar_parametros_e_coordenadas(
+                validar_parametros_e_coordenadas(
                     coleta=candidata,
                     parametros=parametros,
                     parametros_abaixo_lq=parametros_abaixo_lq,
