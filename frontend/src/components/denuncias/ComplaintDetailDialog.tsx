@@ -226,7 +226,7 @@ export function ComplaintDetailDialog({
 
           <div className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-xs text-slate-600 sm:grid-cols-2">
             <div className="flex items-start gap-2">
-              <MapPin className="mt-0.5 size-4 shrink-0 text-[#047857]" />
+              <MapPin className="mt-0.5 size-4 shrink-0 text-brand-dark" />
               <div>
                 <p className="font-medium text-slate-900">Local descrito</p>
                 <p className="mt-0.5">{denunciaPublica.local_descritivo}</p>
@@ -249,7 +249,7 @@ export function ComplaintDetailDialog({
           <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-sm font-bold text-[#047857]">
+                <span className="font-mono text-sm font-bold text-brand-dark">
                   {detalheTec.protocolo}
                 </span>
                 <ComplaintStatusBadge status={detalheTec.status} />
@@ -347,7 +347,7 @@ export function ComplaintDetailDialog({
             className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4"
           >
             <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-              <ShieldCheck className="size-4 text-[#047857]" />
+              <ShieldCheck className="size-4 text-brand-dark" />
               Alterar status da denúncia
             </div>
 
@@ -430,7 +430,7 @@ export function ComplaintDetailDialog({
               className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-4"
             >
               <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
-                <Link2 className="size-3.5 text-[#047857]" />
+                <Link2 className="size-3.5 text-brand-dark" />
                 Coletas Antes / Depois
               </p>
               <input

@@ -15,7 +15,7 @@ Antes de implementar qualquer tarefa, leia este arquivo e os documentos relevant
 
 ## 2. Escopo atual
 
-O desenvolvimento segue etapas incrementais: **backend** (models → services → views/API) → **frontend React** → **bot**. Não adicione bibliotecas nem funcionalidades fora da etapa solicitada (ex.: `shapely`, GeoJSON, PDF, CORS, JWT ou bot) sem decisão registrada em `DECISIONS.md`.
+O desenvolvimento segue etapas incrementais: **backend** (models → services → views/API) → **frontend React** → **bot**. As três etapas existem; o bot do Telegram (`apps/bot`) e o traçado do rio em GeoJSON estático já têm decisão registrada. Não adicione bibliotecas nem funcionalidades fora da etapa solicitada (ex.: `shapely`, PDF, CORS, JWT, outro canal de bot) sem decisão registrada em `DECISIONS.md`.
 
 ## 3. Arquitetura
 
@@ -34,7 +34,8 @@ View (DRF + Serializer) → Service → Model
 - `apps/coletas/`: `Coleta`, `LimiteReferencia`, `RegraUsoAgua`, cálculo de qualidade e semáforo de uso da água. **Não importa `denuncias` nem `painel`.**
 - `apps/planilhas/`: importação em 2 passos (preview + confirmação atômica) e exportação `.xlsx`/`.csv`.
 - `apps/denuncias/`: `Denuncia`, `HistoricoStatus`, registro anônimo canal-agnóstico, análise técnica e estatísticas públicas. Pode importar `coletas`, `territorio` e `usuarios`.
-- `apps/painel/`: consultas agregadas somente leitura (sem models) para dashboard e mapa. Pode importar `coletas`, `denuncias` e `territorio`.
+- `apps/painel/`: consultas agregadas somente leitura (sem models) para o Painel da Bacia (endpoint `dashboard`) e o mapa, incluindo série semanal acima de 45 dias e semáforo por uso (`?uso=`). Pode importar `coletas`, `denuncias` e `territorio`.
+- `apps/bot/`: bot do Telegram (`python manage.py bot_telegram`, token em `TELEGRAM_BOT_TOKEN`). Handlers só conduzem a conversa; o registro usa `registrar_denuncia` com `canal=TELEGRAM`. Pode importar `denuncias`, `territorio` e `core`. Nunca persiste nem registra em log identificadores do Telegram.
 
 Cada app com lógica organiza seus módulos em pacotes `services/` e `views/`, além de `models.py`, `serializers.py`, `urls.py` e `tests/`.
 
@@ -45,7 +46,9 @@ A interface web é uma SPA em **React 19 + TypeScript + Vite + Tailwind CSS v4**
 - `frontend/src/types/api.ts`: contratos TypeScript espelhando exatamente `/api/v1/`.
 - `frontend/src/lib/api.ts`: cliente HTTP centralizado com `credentials: "include"`, obtenção automática de cookie CSRF (`/api/v1/auth/csrf/`) e envio de `X-CSRFToken`.
 - `frontend/src/contexts/AuthContext.tsx`: estado de sessão real (`/api/v1/auth/me/`, `login`, `logout`).
-- `frontend/src/pages/` e `frontend/src/components/`: telas (`DashboardPage`, `MapPage`, `ComplaintsPage`, `LoginPage`, `AdminPage`) e modais/componentes de domínio (`coletas`, `denuncias`, `mapa`, `planilhas`, `common`, `layout`, `ui`).
+- `frontend/src/pages/` e `frontend/src/components/`: telas (`DashboardPage` — exibida como "Painel da Bacia — Rio Ceará-Mirim"; na interface nunca usar o termo "Dashboard" —, `MapPage`, `ComplaintsPage`, `LoginPage`, `AdminPage`) e modais/componentes de domínio (`coletas`, `denuncias`, `mapa`, `painel`, `planilhas`, `common`, `layout`, `ui`).
+- `frontend/public/`: `logo.png` (favicon, menu e login) e `geo/rio-ceara-mirim.geojson` (traçado do rio, vértices da nascente à foz).
+- Paleta: tokens `brand*` em `frontend/src/styles/index.css` (cor da logo `#00897A` só para ícones/destaques; texto e botões em `brand-dark` `#00695C`). Cores de status do semáforo não usam os tokens de marca.
 - Em desenvolvimento, `frontend/vite.config.ts` faz proxy de `/api` e `/media` para `http://127.0.0.1:8000` (sem CORS).
 - Regras permanentes no frontend: nunca introduzir mocks ou dados fictícios; nunca coletar contato/PII em denúncias; nunca exibir coordenadas exatas de denúncias no mapa público; sanitizar strings antes de inserir em HTML de popups do Leaflet.
 
@@ -164,6 +167,7 @@ O uso de Mixins para permissões é **opcional** e deve ser avaliado caso a caso
 - Não remova ou desabilite testes para fazer uma alteração passar.
 - Execute as verificações antes de abrir um Pull Request:
   - Backend: `ruff check .`, `ruff format --check .`, `pytest`
+  - Bot (manual, com token de teste): `DJANGO_DEBUG=true TELEGRAM_BOT_TOKEN=... python manage.py bot_telegram` (em produção, defina `DJANGO_SECRET_KEY` no lugar de `DJANGO_DEBUG`)
   - Frontend (em `frontend/`, requer Node.js 20+): `npm run typecheck`, `npm run build`
 - Prepare o ambiente com `python -m venv .venv`, ative-o e instale as dependências de `requirements.txt` e `requirements-dev.txt`.
 - Ao criar o projeto Django, defina `DJANGO_SETTINGS_MODULE` em `pyproject.toml` para que o `pytest-django` encontre as configurações.

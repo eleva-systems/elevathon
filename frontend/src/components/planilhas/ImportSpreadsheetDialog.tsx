@@ -88,7 +88,7 @@ export function ImportSpreadsheetDialog({
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
           <div className="flex items-center gap-3">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-emerald-50 text-[#047857]">
+            <span className="flex size-10 items-center justify-center rounded-xl bg-emerald-50 text-brand-dark">
               <FileSpreadsheet className="size-5" />
             </span>
             <div>

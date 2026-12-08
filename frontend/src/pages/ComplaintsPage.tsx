@@ -248,7 +248,7 @@ export function ComplaintsPage() {
                 value={protocoloBusca}
                 onChange={(e) => setProtocoloBusca(e.target.value)}
                 placeholder="DEN-2026-0001"
-                className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 font-mono text-xs uppercase text-slate-900 focus:border-[#047857] focus:outline-none focus:ring-2 focus:ring-[#047857]/20"
+                className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 font-mono text-xs uppercase text-slate-900 focus:border-brand-dark focus:outline-none focus:ring-2 focus:ring-brand-dark/20"
               />
             </div>
             <Button type="submit" variant="secondary" size="md" disabled={consultandoProt}>
@@ -259,7 +259,7 @@ export function ComplaintsPage() {
           {resultadoProt && (
             <div className="mt-4 space-y-2.5 rounded-xl border border-emerald-200 bg-emerald-50/40 p-3.5 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono font-bold text-[#047857]">
+                <span className="font-mono font-bold text-brand-dark">
                   {resultadoProt.protocolo}
                 </span>
                 <ComplaintStatusBadge status={resultadoProt.status} />
@@ -340,7 +340,7 @@ export function ComplaintsPage() {
                   className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 text-xs"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono font-semibold text-[#047857]">
+                    <span className="font-mono font-semibold text-brand-dark">
                       {caso.protocolo}
                     </span>
                     <span className="text-slate-500">{caso.zona ?? "Bacia"}</span>
@@ -399,7 +399,7 @@ export function ComplaintsPage() {
                 aba === "tecnico" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600"
               }`}
             >
-              <ShieldCheck className="size-3.5 text-[#047857]" />
+              <ShieldCheck className="size-3.5 text-brand-dark" />
               Análise técnica
             </button>
           )}
@@ -516,7 +516,7 @@ export function ComplaintsPage() {
                           setProtocoloTecSel(null);
                           setDetalheAberto(true);
                         }}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-[#047857] hover:underline cursor-pointer"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-brand-dark hover:underline cursor-pointer"
                       >
                         Ver detalhes <ArrowRight className="size-3.5" />
                       </button>
@@ -627,7 +627,7 @@ export function ComplaintsPage() {
                   ) : (
                     filaTecnica.map((item) => (
                       <tr key={item.protocolo} className="hover:bg-slate-50/70">
-                        <td className="whitespace-nowrap px-4 py-3 font-mono font-semibold text-[#047857]">
+                        <td className="whitespace-nowrap px-4 py-3 font-mono font-semibold text-brand-dark">
                           {item.protocolo}
                         </td>
                         <td className="px-4 py-3 text-slate-800">

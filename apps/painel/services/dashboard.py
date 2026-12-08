@@ -13,7 +13,14 @@ from django.utils import timezone
 
 from apps.coletas.models import PARAMETROS_NUMERICOS, Coleta, StatusQualidade
 from apps.coletas.services import avaliar_qualidade_coleta
-from apps.core.constants import CLASSE_REFERENCIA_PADRAO, SALINIDADE_MAX_AGUA_DOCE
+from apps.core.constants import (
+    CLASSE_REFERENCIA_PADRAO,
+    LIMIAR_DIAS_AGRUPAMENTO_SEMANAL,
+    SALINIDADE_MAX_AGUA_DOCE,
+)
+
+AGRUPAMENTO_DIA = "dia"
+AGRUPAMENTO_SEMANA = "semana"
 
 
 def _normalizar_limite_data(valor: date | datetime, *, fim: bool) -> datetime:
@@ -108,11 +115,36 @@ def _calcular_medias_parametros(coletas: list[Coleta]) -> dict[str, dict[str, An
     return resultado
 
 
-def _construir_serie_evolucao(coletas: list[Coleta]) -> list[dict[str, Any]]:
+def _definir_agrupamento(
+    inicio_dt: datetime | None,
+    fim_dt: datetime | None,
+    coletas: list[Coleta],
+) -> str:
+    """Agrupa por semana quando o período (ou a amplitude das coletas) passa do limiar."""
+    if inicio_dt is not None and fim_dt is not None:
+        amplitude = fim_dt - inicio_dt
+    elif len(coletas) >= 2:
+        datas = [c.data_hora for c in coletas]
+        amplitude = max(datas) - min(datas)
+    else:
+        return AGRUPAMENTO_DIA
+    if amplitude.days > LIMIAR_DIAS_AGRUPAMENTO_SEMANAL:
+        return AGRUPAMENTO_SEMANA
+    return AGRUPAMENTO_DIA
+
+
+def _chave_periodo(data_hora: datetime, agrupamento: str) -> str:
+    """Data local (fuso do projeto) do dia ou da segunda-feira da semana da coleta."""
+    dia_local = timezone.localtime(data_hora).date()
+    if agrupamento == AGRUPAMENTO_SEMANA:
+        dia_local -= timedelta(days=dia_local.weekday())
+    return dia_local.isoformat()
+
+
+def _construir_serie_evolucao(coletas: list[Coleta], agrupamento: str) -> list[dict[str, Any]]:
     agrupado: dict[str, list[Coleta]] = defaultdict(list)
     for coleta in coletas:
-        dia_local = timezone.localtime(coleta.data_hora).date().isoformat()
-        agrupado[dia_local].append(coleta)
+        agrupado[_chave_periodo(coleta.data_hora, agrupamento)].append(coleta)
 
     serie: list[dict[str, Any]] = []
     for dia in sorted(agrupado.keys()):
@@ -134,12 +166,12 @@ def _construir_serie_evolucao(coletas: list[Coleta]) -> list[dict[str, Any]]:
 def _construir_serie_parametro(
     coletas: list[Coleta],
     parametro: str,
+    agrupamento: str,
 ) -> list[dict[str, Any]]:
-    """Agrega média diária de um parâmetro numérico no fuso do projeto, excluindo `<LQ`."""
+    """Agrega a média diária ou semanal de um parâmetro numérico, excluindo `<LQ`."""
     agrupado: dict[str, list[Coleta]] = defaultdict(list)
     for coleta in coletas:
-        dia_local = timezone.localtime(coleta.data_hora).date().isoformat()
-        agrupado[dia_local].append(coleta)
+        agrupado[_chave_periodo(coleta.data_hora, agrupamento)].append(coleta)
 
     serie: list[dict[str, Any]] = []
     for dia in sorted(agrupado.keys()):
@@ -203,6 +235,9 @@ def obter_dashboard(
       formam um intervalo fechado; se o período anterior não tiver avaliadas, variações = `None`.
     - Médias por parâmetro excluem entradas em `parametros_abaixo_lq`, sinalizando sua presença.
     - Quando `parametro` é informado (parâmetro numérico), devolve também `serie_parametro`.
+    - Séries agrupadas por semana (segunda-feira, fuso do projeto) quando o período passa de
+      `LIMIAR_DIAS_AGRUPAMENTO_SEMANAL` dias; o critério usado sai em `agrupamento_serie`.
+    - `possui_dados_demonstrativos` indica se alguma coleta do período veio do `seed_demo`.
     """
     if parametro is not None and parametro not in PARAMETROS_NUMERICOS:
         raise ValidationError(
@@ -230,6 +265,7 @@ def obter_dashboard(
     )
 
     resumo = _calcular_resumo_status(coletas)
+    agrupamento = _definir_agrupamento(inicio_dt, fim_dt, coletas)
     ultima_coleta_em = max((c.data_hora for c in coletas), default=None)
     coletas_com_abaixo_lq = sum(1 for c in coletas if bool(c.parametros_abaixo_lq))
     coletas_salinidade_fora_escopo = sum(
@@ -299,9 +335,13 @@ def obter_dashboard(
         },
         "comparacao_periodo_anterior": comparacao_periodo_anterior,
         "medias_parametros": _calcular_medias_parametros(coletas),
-        "serie_evolucao": _construir_serie_evolucao(coletas),
+        "agrupamento_serie": agrupamento,
+        "serie_evolucao": _construir_serie_evolucao(coletas, agrupamento),
         "parametro_serie": parametro,
-        "serie_parametro": _construir_serie_parametro(coletas, parametro) if parametro else None,
+        "serie_parametro": (
+            _construir_serie_parametro(coletas, parametro, agrupamento) if parametro else None
+        ),
+        "possui_dados_demonstrativos": any(c.is_demonstrativo for c in coletas),
         "top_parametros_criticos": _calcular_top_parametros_criticos(
             coletas, classe_conama=classe_conama
         ),

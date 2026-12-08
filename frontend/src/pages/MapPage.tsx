@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { QualityBadge } from "@/components/common/Badges";
+import { SeloTransparencia } from "@/components/common/SeloTransparencia";
 import { RiverMap } from "@/components/mapa/RiverMap";
 import { Button } from "@/components/ui/Button";
 import { apiPainel, apiTerritorio, formatarErroApi } from "@/lib/api";
@@ -18,6 +19,14 @@ import {
 } from "@/lib/constants";
 import type { MapaResponse, ModoMapa, Municipio, ZonaColeta } from "@/types/api";
 
+/** Filtro rápido por finalidade: códigos de `RegraUsoAgua` (CONAMA 357/2005). */
+const FILTROS_USO: Array<{ uso: string; rotulo: string }> = [
+  { uso: "", rotulo: "Todos" },
+  { uso: "pesca", rotulo: "Onde posso pescar?" },
+  { uso: "banho", rotulo: "Onde posso tomar banho?" },
+  { uso: "hortalica_crua", rotulo: "Irrigação (hortaliças cruas)" },
+];
+
 export function MapPage() {
   const [municipios, setMunicipios] = useState<Municipio[]>([]);
   const [zonasCatalogo, setZonasCatalogo] = useState<ZonaColeta[]>([]);
@@ -26,9 +35,11 @@ export function MapPage() {
   const [modo, setModo] = useState<ModoMapa>("combinado");
   const [municipioId, setMunicipioId] = useState<string>("");
   const [parametro, setParametro] = useState<string>("");
-  const [periodo, setPeriodo] = useState<PeriodPreset>("30d");
+  const [periodo, setPeriodo] = useState<PeriodPreset>("90d");
   const [categoriaDenuncia, setCategoriaDenuncia] = useState<string>("");
   const [statusDenuncia, setStatusDenuncia] = useState<string>("");
+  const [uso, setUso] = useState<string>("");
+  const [rioCarregado, setRioCarregado] = useState(false);
   const [zonaSelecionadaId, setZonaSelecionadaId] = useState<number | null>(null);
 
   // Camadas visuais
@@ -56,6 +67,7 @@ export function MapPage() {
       periodo?: PeriodPreset;
       categoriaDenuncia?: string;
       statusDenuncia?: string;
+      uso?: string;
     }) => {
       const m = overrides?.modo ?? modo;
       const mun = overrides?.municipioId ?? municipioId;
@@ -63,6 +75,7 @@ export function MapPage() {
       const per = overrides?.periodo ?? periodo;
       const cat = overrides?.categoriaDenuncia ?? categoriaDenuncia;
       const st = overrides?.statusDenuncia ?? statusDenuncia;
+      const usoSel = overrides?.uso ?? uso;
 
       setCarregando(true);
       try {
@@ -73,6 +86,7 @@ export function MapPage() {
           parametro: param || undefined,
           categoria_denuncia: cat || undefined,
           status_denuncia: st || undefined,
+          uso: usoSel || undefined,
           ...intervalo,
         });
         setDadosMapa(res);
@@ -82,7 +96,7 @@ export function MapPage() {
         setCarregando(false);
       }
     },
-    [modo, municipioId, parametro, periodo, categoriaDenuncia, statusDenuncia],
+    [modo, municipioId, parametro, periodo, categoriaDenuncia, statusDenuncia, uso],
   );
 
   useEffect(() => {
@@ -93,9 +107,10 @@ export function MapPage() {
     setModo("combinado");
     setMunicipioId("");
     setParametro("");
-    setPeriodo("30d");
+    setPeriodo("90d");
     setCategoriaDenuncia("");
     setStatusDenuncia("");
+    setUso("");
     setZonaSelecionadaId(null);
     setMostrarColetas(true);
     setMostrarDenuncias(true);
@@ -104,11 +119,19 @@ export function MapPage() {
       modo: "combinado",
       municipioId: "",
       parametro: "",
-      periodo: "30d",
+      periodo: "90d",
       categoriaDenuncia: "",
       statusDenuncia: "",
+      uso: "",
     });
   };
+
+  const selecionarUso = (novoUso: string) => {
+    setUso(novoUso);
+    void buscarMapa({ uso: novoUso });
+  };
+
+  const usoAtivo = dadosMapa?.uso ?? null;
 
   const zonaAtiva = dadosMapa?.zonas.find((z) => z.zona_id === zonaSelecionadaId) ?? null;
 
@@ -123,11 +146,47 @@ export function MapPage() {
             Visão geográfica por zona de coleta utilizando apenas centroides para preservar o
             anonimato das denúncias.
           </p>
+          <div className="mt-2">
+            <SeloTransparencia visivel={Boolean(dadosMapa?.possui_dados_demonstrativos)} />
+          </div>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600">
-          <MapPin className="size-3.5 text-[#047857]" />
+          <MapPin className="size-3.5 text-brand-dark" />
           Bacia do Rio Ceará-Mirim, RN
         </span>
+      </div>
+
+      {/* Filtro rápido por finalidade de uso da água */}
+      <div
+        role="group"
+        aria-label="Filtrar o mapa por uso da água"
+        className="flex flex-wrap items-center gap-2"
+      >
+        {FILTROS_USO.map((opcao) => {
+          const ativo = opcao.uso === uso;
+          const desabilitado = modo === "denuncias" && opcao.uso !== "";
+          return (
+            <button
+              key={opcao.uso || "todos"}
+              type="button"
+              onClick={() => selecionarUso(opcao.uso)}
+              aria-pressed={ativo}
+              disabled={desabilitado}
+              className={`rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+                ativo
+                  ? "border-brand-dark bg-brand-dark text-white"
+                  : "border-slate-200 bg-white text-slate-700 hover:border-brand hover:text-brand-dark"
+              }`}
+            >
+              {opcao.rotulo}
+            </button>
+          );
+        })}
+        {modo === "denuncias" && (
+          <span className="text-xs text-slate-500">
+            Filtros por uso disponíveis com a camada de água ativa.
+          </span>
+        )}
       </div>
 
       <div className="grid gap-5 lg:grid-cols-12">
@@ -142,6 +201,8 @@ export function MapPage() {
               mostrarColetas={mostrarColetas}
               mostrarDenuncias={mostrarDenuncias}
               satelite={satelite}
+              colorirPorUso={Boolean(usoAtivo)}
+              onRioCarregado={() => setRioCarregado(true)}
               zonaDestacadaId={zonaSelecionadaId}
               onSelectZona={setZonaSelecionadaId}
             />
@@ -149,25 +210,36 @@ export function MapPage() {
             {/* Legenda sobreposta */}
             <div className="pointer-events-auto absolute bottom-5 left-5 z-[400] rounded-xl border border-slate-200/90 bg-white/95 px-3.5 py-2.5 text-xs shadow-md backdrop-blur-xs">
               <p className="font-semibold text-slate-800">
-                Qualidade da água · {dadosMapa?.total_coletas ?? 0} coletas
+                {usoAtivo
+                  ? `${FILTROS_USO.find((f) => f.uso === usoAtivo)?.rotulo ?? usoAtivo} · última coleta de cada zona`
+                  : `Qualidade da água · ${dadosMapa?.total_coletas ?? 0} coletas`}
                 {dadosMapa && dadosMapa.modo !== "agua"
                   ? ` · ${dadosMapa.total_denuncias_publicas} denúncias públicas`
                   : ""}
               </p>
               <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[11px] text-slate-600">
                 <span className="inline-flex items-center gap-1">
-                  <span className="size-2 rounded-full bg-[#047857]" /> Boa
+                  <span className="size-2 rounded-full bg-[#047857]" />{" "}
+                  {usoAtivo ? "Pode usar" : "Boa"}
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <span className="size-2 rounded-full bg-[#d97706]" /> Atenção
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <span className="size-2 rounded-full bg-[#dc2626]" /> Crítica
+                  <span className="size-2 rounded-full bg-[#dc2626]" />{" "}
+                  {usoAtivo ? "Não recomendado" : "Crítica"}
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <span className="size-2 rounded-full bg-slate-400" /> Sem dados
                 </span>
               </div>
+              {rioCarregado && (
+                <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-600">
+                  <span className="inline-block h-0.5 w-5 rounded bg-rio" />
+                  Sentido do rio: Montante → Centro → Jusante — o que acontece rio acima chega aos
+                  trechos abaixo.
+                </p>
+              )}
             </div>
           </div>
 
@@ -212,16 +284,16 @@ export function MapPage() {
               </div>
               <Link
                 to={`/?zona=${zonaAtiva.zona_id}`}
-                className="text-xs font-medium text-[#047857] hover:underline"
+                className="text-xs font-medium text-brand-dark hover:underline"
               >
-                Ver coletas desta zona no Dashboard →
+                Ver coletas desta zona no Painel →
               </Link>
             </div>
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
             <span>Coordenadas individuais de denúncias nunca são exibidas no mapa público.</span>
-            <Link to="/denuncias" className="font-medium text-[#047857] hover:underline">
+            <Link to="/denuncias" className="font-medium text-brand-dark hover:underline">
               Registrar uma denúncia anônima →
             </Link>
           </div>
@@ -230,7 +302,7 @@ export function MapPage() {
         {/* Painel de Filtros do mapa */}
         <aside className="rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-4 xl:col-span-3">
           <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-            <SlidersHorizontal className="size-4 text-[#047857]" />
+            <SlidersHorizontal className="size-4 text-brand-dark" />
             Filtros do mapa
           </div>
 
@@ -241,7 +313,12 @@ export function MapPage() {
               </label>
               <select
                 value={modo}
-                onChange={(e) => setModo(e.target.value as ModoMapa)}
+                onChange={(e) => {
+                  const novoModo = e.target.value as ModoMapa;
+                  setModo(novoModo);
+                  // Semáforo por uso só existe na camada de água.
+                  if (novoModo === "denuncias") setUso("");
+                }}
                 className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800"
               >
                 <option value="combinado">Água e denúncias</option>
@@ -369,7 +446,7 @@ export function MapPage() {
                   type="checkbox"
                   checked={mostrarColetas}
                   onChange={(e) => setMostrarColetas(e.target.checked)}
-                  className="rounded border-slate-300 text-[#047857]"
+                  className="rounded border-slate-300 text-brand-dark"
                 />
                 Pontos de coleta (centroides)
               </label>
@@ -378,7 +455,7 @@ export function MapPage() {
                   type="checkbox"
                   checked={mostrarDenuncias}
                   onChange={(e) => setMostrarDenuncias(e.target.checked)}
-                  className="rounded border-slate-300 text-[#047857]"
+                  className="rounded border-slate-300 text-brand-dark"
                 />
                 Denúncias agregadas por zona
               </label>
@@ -387,7 +464,7 @@ export function MapPage() {
                   type="checkbox"
                   checked={satelite}
                   onChange={(e) => setSatelite(e.target.checked)}
-                  className="rounded border-slate-300 text-[#047857]"
+                  className="rounded border-slate-300 text-brand-dark"
                 />
                 Imagem de satélite
               </label>

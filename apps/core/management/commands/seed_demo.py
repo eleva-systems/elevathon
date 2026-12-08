@@ -28,11 +28,17 @@ from apps.denuncias.models import (
 from apps.territorio.models import Municipio, ZonaColeta
 from apps.usuarios.models import Operador
 
+SEMANAS_SEED = 13  # semanas 0..12 -> até 86 dias atrás, dentro da validade de 90 dias
+SEMANAS_EPISODIO_CENTRO = (6, 7, 8)
+SEMANA_SEM_PARAMETROS = 12
+SEMANA_ANTES_CENTRO = 7
+SEMANA_DEPOIS_CENTRO = 2
+
 
 class Command(BaseCommand):
     help = (
         f"Popula dados demonstrativos idempotentes para {NOME_PROJETO} "
-        "(grupos, operadores, território, ~30 coletas e denúncias)."
+        "(grupos, operadores, território, 39 coletas semanais dos últimos 90 dias e denúncias)."
     )
 
     @transaction.atomic
@@ -56,6 +62,10 @@ class Command(BaseCommand):
                 f"via CONAMA Classe 2) e {len(denuncias)} denúncias "
                 "(todos marcados como dado demonstrativo)."
             )
+        )
+        self.stdout.write(
+            "O seed é idempotente e não altera registros existentes. Para recalibrar as datas "
+            "dos dados demonstrativos, apague o banco SQLite e rode `migrate` e `seed_demo`."
         )
 
     def _obter_ou_gerar_senha(self, nome_env: str, email: str) -> str:
@@ -174,107 +184,102 @@ class Command(BaseCommand):
         zonas: list[ZonaColeta],
         tecnico: Operador,
     ) -> list[Coleta]:
-        agora = timezone.now().replace(hour=9, minute=30, second=0, microsecond=0)
+        """Cria 13 coletas semanais por zona, todas dentro dos últimos 90 dias.
 
-        # Perfis demonstrativos por zona: montante (melhor), centro (intermediário), jusante (pior)
-        perfis = [
-            # Zona 0 — Montante
-            {
-                "status": StatusQualidade.BOM,
-                "ph": 7.1,
+        Narrativa (última coleta de cada zona):
+        - Montante: BOM; próprio para pesca, banho e irrigação de hortaliças.
+        - Centro: ATENÇÃO (turbidez alta); atenção para pesca. Teve um episódio de esgoto
+          (semanas 6 a 8, CRÍTICO) resolvido — base do caso Antes/Depois.
+        - Jusante: CRÍTICO para banho (coliformes >= 1000), mas próprio para dessedentação
+          animal e pesca (Classe 3).
+        """
+        agora = timezone.now().replace(hour=9, minute=30, second=0, microsecond=0)
+        perfis = {
+            "montante": {
+                "ph": 7.2,
                 "od": 7.4,
                 "turbidez": 14.0,
-                "solidos_totais": 180.0,
                 "fosforo_total": 0.02,
                 "coliformes_termotolerantes": 120,
-                "chumbo_total": 0.01,
-                "abaixo_lq": {"chumbo_total": "<0,01"},
-                "oleos": False,
+                "cianobacterias": 5000,
             },
-            # Zona 1 — Centro
-            {
-                "status": StatusQualidade.ATENCAO,
-                "ph": 6.4,
-                "od": 5.4,
-                "turbidez": 78.0,
-                "solidos_totais": 410.0,
+            "centro": {
+                "ph": 7.0,
+                "od": 5.6,
+                "turbidez": 85.0,
+                "fosforo_total": 0.06,
+                "coliformes_termotolerantes": 600,
+                "cianobacterias": 10000,
+            },
+            "centro_episodio_esgoto": {
+                "ph": 6.9,
+                "od": 4.2,
+                "turbidez": 92.0,
+                "fosforo_total": 0.08,
+                "coliformes_termotolerantes": 3800,
+                "cianobacterias": 12000,
+            },
+            "jusante": {
+                "ph": 7.2,
+                "od": 5.2,
+                "turbidez": 60.0,
                 "fosforo_total": 0.09,
-                "coliformes_termotolerantes": 850,
-                "chumbo_total": 0.01,
-                "abaixo_lq": {"chumbo_total": "<0,01"},
-                "oleos": False,
+                "coliformes_termotolerantes": 1600,
+                "cianobacterias": 30000,
             },
-            # Zona 2 — Jusante
-            {
-                "status": StatusQualidade.CRITICO,
-                "ph": 5.6,
-                "od": 3.1,
-                "turbidez": 145.0,
-                "solidos_totais": 690.0,
-                "fosforo_total": 0.24,
-                "coliformes_termotolerantes": 4200,
-                "chumbo_total": 0.05,
-                "abaixo_lq": {},
-                "oleos": True,
-            },
-        ]
+        }
+
+        def perfil_da_semana(indice_zona: int, semana: int) -> str | None:
+            if indice_zona == 0:
+                return None if semana == SEMANA_SEM_PARAMETROS else "montante"
+            if indice_zona == 1:
+                return "centro_episodio_esgoto" if semana in SEMANAS_EPISODIO_CENTRO else "centro"
+            return "jusante"
 
         coletas = []
         contador = 1
         for indice_zona, zona in enumerate(zonas):
-            perfil = perfis[indice_zona]
-            for passo in range(10):
-                protocolo = f"COL-{contador:04d}"
-                dias_atras = passo * 14 + indice_zona * 2
-                data_coleta = agora - timedelta(days=dias_atras)
-
-                # Inclui exemplos com parâmetros parciais e um registro SEM_DADOS
-                sem_parametros = contador == 30
-
-                fator = round((passo % 4) * 0.05, 2)
+            for semana in range(SEMANAS_SEED):
+                data_coleta = agora - timedelta(days=semana * 7 + indice_zona)
                 defaults = {
                     "zona_coleta": zona,
                     "responsavel": tecnico,
                     "data_hora": data_coleta,
-                    "latitude": round((zona.latitude or -5.63) + (passo * 0.0005), 6),
-                    "longitude": round((zona.longitude or -35.42) + (passo * 0.0005), 6),
+                    "latitude": round((zona.latitude or -5.63) + (semana * 0.0003), 6),
+                    "longitude": round((zona.longitude or -35.42) + (semana * 0.0003), 6),
                     "status_qualidade": StatusQualidade.SEM_DADOS,
                     "is_demonstrativo": True,
                 }
-
-                if not sem_parametros:
+                nome_perfil = perfil_da_semana(indice_zona, semana)
+                if nome_perfil is not None:
+                    perfil = perfis[nome_perfil]
+                    # Variação de até +6% que não cruza as margens de atenção de 20%.
+                    fator = (semana % 3) * 0.03
                     defaults.update(
                         {
-                            "temperatura_amostra": round(26.5 + (passo % 5) * 0.4, 2),
-                            "ph": round(perfil["ph"] + (0.1 if passo % 2 == 0 else -0.1), 2),
-                            "od": round(perfil["od"] + fator, 2),
+                            "temperatura_amostra": round(26.5 + (semana % 5) * 0.4, 2),
+                            "ph": round(perfil["ph"] + (0.1 if semana % 2 == 0 else -0.1), 2),
+                            "od": perfil["od"],
                             "turbidez": round(perfil["turbidez"] * (1 + fator), 2),
-                            "solidos_totais": round(perfil["solidos_totais"] * (1 + fator), 2),
                             "fosforo_total": round(perfil["fosforo_total"] * (1 + fator), 4),
-                            "nitrogenio_total": round(0.8 + indice_zona * 0.6 + fator, 2)
-                            if passo % 2 == 0
-                            else None,
+                            "nitrogenio_total": round(0.8 + indice_zona * 0.6, 2),
                             "coliformes_termotolerantes": int(
                                 perfil["coliformes_termotolerantes"] * (1 + fator)
                             ),
-                            "cianobacterias": (
-                                2500 * (indice_zona + 1) if passo % 3 == 0 else None
-                            ),
-                            "chumbo_total": perfil["chumbo_total"] if passo % 2 == 0 else None,
-                            "teor_oleos_graxas": perfil["oleos"] if passo % 2 == 0 else None,
-                            "parametros_abaixo_lq": (
-                                dict(perfil["abaixo_lq"]) if passo % 2 == 0 else {}
-                            ),
+                            "cianobacterias": perfil["cianobacterias"],
+                            "teor_oleos_graxas": False,
                         }
                     )
-
+                    if indice_zona == 0 and semana % 2 == 0:
+                        # Exemplo de valor reportado abaixo do limite de quantificação.
+                        defaults["chumbo_total"] = 0.01
+                        defaults["parametros_abaixo_lq"] = {"chumbo_total": "<0,01"}
                 coleta, _ = Coleta.todos_objetos.get_or_create(
-                    protocolo=protocolo,
+                    protocolo=f"COL-{contador:04d}",
                     defaults=defaults,
                 )
                 coletas.append(coleta)
                 contador += 1
-
         return coletas
 
     def _criar_denuncias(
@@ -286,8 +291,9 @@ class Command(BaseCommand):
         agora = timezone.now()
         ano = agora.year
 
-        coleta_antes = coletas[21]  # Jusante mais antiga
-        coleta_depois = coletas[20]  # Jusante mais recente
+        # Caso Antes/Depois no Centro: episódio de esgoto (CRÍTICO) e verificação após a correção.
+        coleta_antes = coletas[SEMANAS_SEED + SEMANA_ANTES_CENTRO]
+        coleta_depois = coletas[SEMANAS_SEED + SEMANA_DEPOIS_CENTRO]
 
         especificacoes = [
             {
@@ -363,39 +369,39 @@ class Command(BaseCommand):
             },
             {
                 "protocolo": f"DEN-{ano}-0004",
-                "categoria": CategoriaDenuncia.MAU_CHEIRO_ESPUMA,
+                "categoria": CategoriaDenuncia.ESGOTO_CLANDESTINO,
                 "descricao": (
-                    "[Dado demonstrativo] Espuma densa e odor forte observados na manhã."
+                    "[Dado demonstrativo] Esgoto escorrendo pela galeria pluvial direto no rio."
                 ),
-                "local_descritivo": "Trecho Jusante — ponto de captação (Demonstrativo)",
-                "endereco": "Acesso ao Rio — Jusante (Demonstrativo)",
-                "referencia": "Curva após a ponte baixa",
-                "zona_coleta": zonas[2],
-                "latitude": -5.6515,
-                "longitude": -35.3622,
+                "local_descritivo": "Trecho Centro — galeria da rua do mercado (Demonstrativo)",
+                "endereco": "Rua do Mercado Demonstrativa, s/n — Centro",
+                "referencia": "Saída da galeria pluvial",
+                "zona_coleta": zonas[1],
+                "latitude": -5.6340,
+                "longitude": -35.4262,
                 "canal": CanalDenuncia.SITE,
                 "status": StatusDenuncia.RESOLVIDA,
-                "dias_atras": 30,
+                "dias_atras": 52,
                 "coleta_referencia": coleta_antes,
                 "coleta_verificacao": coleta_depois,
                 "transicoes": [
                     (
                         StatusDenuncia.RECEBIDA,
                         StatusDenuncia.EM_ANALISE,
-                        "Coleta de referência associada ao caso.",
+                        "Coleta de referência confirmou coliformes muito acima do limite.",
                         2,
                     ),
                     (
                         StatusDenuncia.EM_ANALISE,
                         StatusDenuncia.ENCAMINHADA,
-                        "Intervenção solicitada à equipe de saneamento.",
+                        "Ligação clandestina encaminhada à companhia de saneamento.",
                         4,
                     ),
                     (
                         StatusDenuncia.ENCAMINHADA,
                         StatusDenuncia.RESOLVIDA,
-                        "Lançamento interrompido e verificado em nova coleta.",
-                        12,
+                        "Ligação desfeita; nova coleta mostrou coliformes de volta ao normal.",
+                        38,
                     ),
                 ],
             },
@@ -403,7 +409,7 @@ class Command(BaseCommand):
                 "protocolo": f"DEN-{ano}-0005",
                 "categoria": CategoriaDenuncia.MORTANDADE_PEIXES,
                 "descricao": (
-                    "[Dado demonstrativo] Presença de peixes mortos em trecho com baixa oxigenação."
+                    "[Dado demonstrativo] Peixes mortos e água turva perto do açude lateral."
                 ),
                 "local_descritivo": "Trecho Jusante — margem sul (Demonstrativo)",
                 "endereco": "Estrada da Várzea Demonstrativa, s/n",
@@ -414,8 +420,6 @@ class Command(BaseCommand):
                 "canal": CanalDenuncia.TELEGRAM,
                 "status": StatusDenuncia.SEM_MELHORA,
                 "dias_atras": 25,
-                "coleta_referencia": coleta_antes,
-                "coleta_verificacao": coleta_depois,
                 "transicoes": [
                     (
                         StatusDenuncia.RECEBIDA,
@@ -426,7 +430,7 @@ class Command(BaseCommand):
                     (
                         StatusDenuncia.EM_ANALISE,
                         StatusDenuncia.SEM_MELHORA,
-                        "Coleta de verificação manteve oxigênio dissolvido crítico.",
+                        "Nova vistoria ainda indica coliformes acima do limite para banho.",
                         10,
                     ),
                 ],

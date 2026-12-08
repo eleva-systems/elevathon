@@ -14,7 +14,7 @@ class MapaPublicoView(APIView):
 
     Método: GET | URL: /api/v1/painel/mapa/ | Permissão: AllowAny
     Entrada (query): municipio_id?, modo (agua|denuncias|combinado), data_inicio?, data_fim?,
-                     categoria_denuncia?, status_denuncia?, status_qualidade?, parametro?
+                     categoria_denuncia?, status_denuncia?, status_qualidade?, parametro?, uso?
     Saída (200): dados agregados por zona usando apenas centroides (nunca coordenadas de denúncia).
     """
 
@@ -34,5 +34,6 @@ class MapaPublicoView(APIView):
             status_denuncia=filtros.get("status_denuncia"),
             status_qualidade=filtros.get("status_qualidade"),
             parametro=filtros.get("parametro"),
+            uso=filtros.get("uso"),
         )
         return Response(dados, status=status.HTTP_200_OK)

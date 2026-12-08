@@ -92,3 +92,21 @@ class PainelApiTestCase(TestCase):
         self.assertNotIn("-5.639876", str(corpo))
         self.assertNotIn("-35.429876", str(corpo))
         self.assertNotIn("Rua Particular 999", str(corpo))
+
+    def test_dashboard_informa_agrupamento_semanal_em_periodo_longo(self):
+        resposta = self.client.get(
+            "/api/v1/painel/dashboard/", {"data_inicio": "2026-06-01", "data_fim": "2026-09-01"}
+        )
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(resposta.json()["agrupamento_serie"], "semana")
+        self.assertIn("possui_dados_demonstrativos", resposta.json())
+
+    def test_mapa_filtro_uso(self):
+        from django.core.management import call_command
+
+        call_command("loaddata", "conama_357_2005_classes_1_3", verbosity=0)
+        ok = self.client.get("/api/v1/painel/mapa/", {"uso": "pesca"})
+        self.assertEqual(ok.status_code, 200)
+        self.assertEqual(ok.json()["zonas"][0]["uso_agua"]["uso"], "pesca")
+        invalido = self.client.get("/api/v1/painel/mapa/", {"uso": "mergulho"})
+        self.assertEqual(invalido.status_code, 400)

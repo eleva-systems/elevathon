@@ -18,6 +18,9 @@ SALINIDADE_MAX_AGUA_DOCE = 0.5  # ‰ (águas doces conforme CONAMA 357/2005)
 # TODO: confirmar prazo definitivo com a equipe técnica do CBH-CM (provisório: 1 trimestre).
 DIAS_MAX_COLETA_RECENTE = 90
 
+# Acima deste período (em dias), as séries do painel são agrupadas por semana.
+LIMIAR_DIAS_AGRUPAMENTO_SEMANAL = 45
+
 # Bounding box oficial da Bacia Hidrográfica do Rio Ceará-Mirim (RN),
 # cobrindo os 16 municípios do Decreto Estadual RN nº 21.779/2010.
 BACIA_LAT_MIN = -6.05
@@ -60,3 +63,6 @@ MAX_LEN_LOCAL_DESCRITIVO = 200
 MAX_LEN_ENDERECO = 255
 MAX_LEN_REFERENCIA = 255
 MAX_LEN_PARECER = 2000
+
+# Bot do Telegram: limite de denúncias por conversa a cada hora (controle apenas em memória).
+MAX_DENUNCIAS_BOT_POR_HORA = 5

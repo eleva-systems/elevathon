@@ -14,8 +14,8 @@ from django.core.exceptions import ValidationError
 from django.db.models import Count
 from django.utils import timezone
 
-from apps.coletas.models import PARAMETROS_COLETA, Coleta, StatusQualidade
-from apps.coletas.services import avaliar_qualidade_coleta
+from apps.coletas.models import PARAMETROS_COLETA, Coleta, RegraUsoAgua, StatusQualidade
+from apps.coletas.services import avaliar_qualidade_coleta, avaliar_semaforo_zona
 from apps.core.constants import CLASSE_REFERENCIA_PADRAO, DIAS_MAX_COLETA_RECENTE
 from apps.denuncias.constants import STATUS_PUBLICOS_FEED
 from apps.denuncias.models import Denuncia, StatusDenuncia
@@ -43,6 +43,7 @@ CHAVES_ZONA_MAPA = frozenset(
         "centroide",
         "coletas",
         "denuncias",
+        "uso_agua",
     }
 )
 
@@ -65,6 +66,7 @@ def obter_dados_mapa(
     status_denuncia: str | None = None,
     status_qualidade: str | None = None,
     parametro: str | None = None,
+    uso: str | None = None,
     classe_conama: int = CLASSE_REFERENCIA_PADRAO,
     agora: datetime | None = None,
 ) -> dict[str, Any]:
@@ -74,6 +76,9 @@ def obter_dados_mapa(
     - Zonas sem centroide cadastrado permanecem no retorno com `tem_centroide=False` e
       `centroide=None`, sendo contabilizadas em `zonas_sem_centroide`.
     - Coordenadas exatas de denúncias nunca são lidas nem devolvidas.
+    - `uso` (código de `RegraUsoAgua`, ex.: `pesca`): cada zona recebe `uso_agua` com o
+      semáforo daquele uso, calculado sobre a coleta mais recente da zona (ignora o período,
+      como `/coletas/zonas/<id>/semaforo/`). Só é preenchido nos modos com camada de água.
     """
     if modo not in MODOS_MAPA_PERMITIDOS:
         opcoes = ", ".join(sorted(MODOS_MAPA_PERMITIDOS))
@@ -81,6 +86,10 @@ def obter_dados_mapa(
 
     if parametro is not None and parametro not in _SET_PARAMETROS_COLETA:
         raise ValidationError({"parametro": [f"Parâmetro desconhecido: '{parametro}'."]})
+
+    if uso is not None and not RegraUsoAgua.objects.filter(codigo=uso).exists():
+        disponiveis = ", ".join(sorted(RegraUsoAgua.objects.values_list("codigo", flat=True)))
+        raise ValidationError({"uso": [f"Uso '{uso}' inválido. Opções: {disponiveis}."]})
 
     tz_projeto = timezone.get_default_timezone()
     if agora is None:
@@ -214,6 +223,16 @@ def obter_dados_mapa(
                 "por_status": por_status,
             }
 
+        uso_agua: dict[str, Any] | None = None
+        if uso is not None and incluir_agua:
+            semaforo = avaliar_semaforo_zona(zona, uso=uso, agora=referencia_em)
+            # Data e protocolo da coleta avaliada: pode estar fora do período filtrado.
+            uso_agua = {
+                **semaforo["usos"][0],
+                "coleta_protocolo": semaforo["coleta_protocolo"],
+                "coleta_data_hora": semaforo["coleta_data_hora"],
+            }
+
         zonas_payload.append(
             {
                 "zona_id": zona.pk,
@@ -230,12 +249,17 @@ def obter_dados_mapa(
                 ),
                 "coletas": bloco_coletas,
                 "denuncias": bloco_denuncias,
+                "uso_agua": uso_agua,
             }
         )
 
     return {
         "referencia_em": referencia_em,
         "modo": modo,
+        "uso": uso,
+        "possui_dados_demonstrativos": any(
+            c.is_demonstrativo for c in ultima_coleta_por_zona.values()
+        ),
         "dias_max_coleta_recente": DIAS_MAX_COLETA_RECENTE,
         "total_coletas": total_coletas_geral,
         "total_denuncias_publicas": total_denuncias_geral,

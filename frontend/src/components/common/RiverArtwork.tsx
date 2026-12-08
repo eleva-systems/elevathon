@@ -19,8 +19,8 @@ export function RiverArtwork({
         >
           <defs>
             <linearGradient id="skyWash" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#0f766e" />
-              <stop offset="55%" stopColor="#065f46" />
+              <stop offset="0%" stopColor="#00796b" />
+              <stop offset="55%" stopColor="#004d40" />
               <stop offset="100%" stopColor="#064e3b" />
             </linearGradient>
             <linearGradient id="riverFlow" x1="0" y1="0" x2="1" y2="1">
@@ -34,12 +34,12 @@ export function RiverArtwork({
           {/* Curvas topográficas suaves da bacia */}
           <path
             d="M0 170 C140 130, 260 220, 420 175 C500 152, 560 165, 600 148 L600 680 L0 680 Z"
-            fill="#047857"
+            fill="#00695c"
             opacity="0.48"
           />
           <path
             d="M0 280 C160 230, 310 340, 480 280 C540 258, 575 268, 600 260 L600 680 L0 680 Z"
-            fill="#065f46"
+            fill="#004d40"
             opacity="0.65"
           />
           <path
@@ -95,7 +95,7 @@ export function RiverArtwork({
 
   return (
     <div
-      className={`relative overflow-hidden bg-[#065f46] ${
+      className={`relative overflow-hidden bg-brand-darker ${
         variant === "panel" ? "h-28" : "h-full"
       } ${className}`}
     >
@@ -108,14 +108,14 @@ export function RiverArtwork({
         <defs>
           <linearGradient id="bannerBg" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stopColor="#064e3b" />
-            <stop offset="55%" stopColor="#047857" />
-            <stop offset="100%" stopColor="#0f766e" />
+            <stop offset="55%" stopColor="#00695c" />
+            <stop offset="100%" stopColor="#00796b" />
           </linearGradient>
         </defs>
         <rect width="960" height="220" fill="url(#bannerBg)" />
         <path
           d="M0 155 C210 95, 360 195, 590 132 C730 92, 855 118, 960 94 L960 220 L0 220 Z"
-          fill="#065f46"
+          fill="#004d40"
           opacity="0.7"
         />
         <path

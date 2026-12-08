@@ -7,7 +7,77 @@ import {
   LABELS_STATUS_QUALIDADE,
   PARAMETROS_POR_CHAVE,
 } from "@/lib/constants";
-import type { MapaZonaItem, ModoMapa, StatusQualidade } from "@/types/api";
+import type { MapaZonaItem, ModoMapa, StatusQualidade, StatusSemaforo } from "@/types/api";
+
+const URL_TRACADO_RIO = "/geo/rio-ceara-mirim.geojson";
+const COR_RIO = "#1565c0";
+const FRACOES_SETAS = [0.25, 0.5, 0.75];
+
+type Coordenada = [number, number]; // [longitude, latitude] (ordem GeoJSON)
+
+/** Junta as linhas do GeoJSON numa sequência única, mantendo a ordem nascente → foz. */
+function extrairCoordenadasRio(geojson: GeoJSON.GeoJsonObject): Coordenada[] {
+  const coords: Coordenada[] = [];
+  const visitar = (geometria: GeoJSON.Geometry | null) => {
+    if (!geometria) return;
+    if (geometria.type === "LineString") {
+      coords.push(...(geometria.coordinates as Coordenada[]));
+    } else if (geometria.type === "MultiLineString") {
+      for (const linha of geometria.coordinates) coords.push(...(linha as Coordenada[]));
+    }
+  };
+  const obj = geojson as GeoJSON.FeatureCollection | GeoJSON.Feature | GeoJSON.Geometry;
+  if (obj.type === "FeatureCollection") obj.features.forEach((f) => visitar(f.geometry));
+  else if (obj.type === "Feature") visitar(obj.geometry);
+  else visitar(obj as GeoJSON.Geometry);
+  return coords;
+}
+
+/** Ponto e direção (graus, 0 = leste, sentido anti-horário) a uma fração do comprimento. */
+function pontoAoLongo(coords: Coordenada[], fracao: number): { pos: L.LatLngTuple; angulo: number } | null {
+  if (coords.length < 2) return null;
+  const distancia = (a: Coordenada, b: Coordenada) => {
+    const escala = Math.cos((((a[1] + b[1]) / 2) * Math.PI) / 180);
+    return Math.hypot((b[0] - a[0]) * escala, b[1] - a[1]);
+  };
+  const total = coords.slice(1).reduce((soma, c, i) => soma + distancia(coords[i], c), 0);
+  let alvo = total * fracao;
+  for (let i = 1; i < coords.length; i++) {
+    const trecho = distancia(coords[i - 1], coords[i]);
+    if (alvo <= trecho || i === coords.length - 1) {
+      const t = trecho > 0 ? Math.min(alvo / trecho, 1) : 0;
+      const [lng0, lat0] = coords[i - 1];
+      const [lng1, lat1] = coords[i];
+      const escala = Math.cos((((lat0 + lat1) / 2) * Math.PI) / 180);
+      const angulo = (Math.atan2(lat1 - lat0, (lng1 - lng0) * escala) * 180) / Math.PI;
+      return { pos: [lat0 + (lat1 - lat0) * t, lng0 + (lng1 - lng0) * t], angulo };
+    }
+    alvo -= trecho;
+  }
+  return null;
+}
+
+function rotuloMapa(texto: string): L.DivIcon {
+  return L.divIcon({
+    className: "",
+    html: `<span style="display:inline-block;transform:translate(-50%,-140%);white-space:nowrap;font-size:11px;font-weight:600;color:${COR_RIO};background:rgba(255,255,255,0.9);padding:1px 6px;border-radius:6px;border:1px solid #bfdbfe">${texto}</span>`,
+    iconSize: [0, 0],
+  });
+}
+
+const COR_SEMAFORO: Record<StatusSemaforo, string> = {
+  VERDE: "#047857",
+  AMARELO: "#d97706",
+  VERMELHO: "#dc2626",
+  SEM_DADOS: "#64748b",
+};
+
+const LABEL_SEMAFORO: Record<StatusSemaforo, string> = {
+  VERDE: "Pode usar",
+  AMARELO: "Atenção",
+  VERMELHO: "Não recomendado",
+  SEM_DADOS: "Sem dado recente",
+};
 
 function escapeHtml(texto: string): string {
   return texto
@@ -33,10 +103,48 @@ interface RiverMapProps {
   mostrarColetas?: boolean;
   mostrarDenuncias?: boolean;
   satelite?: boolean;
+  /** Quando há uso selecionado (`?uso=`), as zonas são pintadas pelo semáforo daquele uso. */
+  colorirPorUso?: boolean;
+  /** Chamado quando o traçado do rio foi desenhado (o arquivo pode não existir). */
+  onRioCarregado?: () => void;
   zonaDestacadaId?: number | null;
   onSelectZona?: (zonaId: number) => void;
   point?: { latitude: number; longitude: number } | null;
   onPickPoint?: (latitude: number, longitude: number) => void;
+}
+
+/** Desenha o traçado do rio, setas de sentido e rótulos Montante/Jusante. */
+function desenharRio(map: L.Map, grupo: L.LayerGroup, geojson: GeoJSON.GeoJsonObject) {
+  L.geoJSON(geojson, {
+    style: { color: COR_RIO, weight: 4, opacity: 0.85 },
+    interactive: false,
+  }).addTo(grupo);
+
+  const coords = extrairCoordenadasRio(geojson);
+  for (const fracao of FRACOES_SETAS) {
+    const ponto = pontoAoLongo(coords, fracao);
+    if (!ponto) continue;
+    // "➤" aponta para a direita (leste); a tela gira no sentido horário, por isso o sinal negativo.
+    L.marker(ponto.pos, {
+      interactive: false,
+      icon: L.divIcon({
+        className: "",
+        html: `<span style="display:block;transform:translate(-50%,-50%) rotate(${-ponto.angulo}deg);color:${COR_RIO};font-size:16px;line-height:1;text-shadow:0 0 3px #fff">➤</span>`,
+        iconSize: [0, 0],
+      }),
+    }).addTo(grupo);
+  }
+  if (coords.length >= 2) {
+    const [lngIni, latIni] = coords[0];
+    const [lngFim, latFim] = coords[coords.length - 1];
+    L.marker([latIni, lngIni], { interactive: false, icon: rotuloMapa("Montante") }).addTo(grupo);
+    L.marker([latFim, lngFim], { interactive: false, icon: rotuloMapa("Jusante (foz)") }).addTo(grupo);
+  }
+
+  const fonte = (geojson as GeoJSON.FeatureCollection).features?.[0]?.properties?.fonte;
+  if (typeof fonte === "string" && fonte) {
+    map.attributionControl.addAttribution(`Traçado do rio: ${escapeHtml(fonte)}`);
+  }
 }
 
 export function RiverMap({
@@ -47,6 +155,8 @@ export function RiverMap({
   mostrarColetas = true,
   mostrarDenuncias = true,
   satelite = false,
+  colorirPorUso = false,
+  onRioCarregado,
   zonaDestacadaId = null,
   onSelectZona,
   point = null,
@@ -56,8 +166,11 @@ export function RiverMap({
   const mapRef = useRef<L.Map | null>(null);
   const tileLayerRef = useRef<L.TileLayer | null>(null);
   const overlayGroupRef = useRef<L.LayerGroup | null>(null);
+  const rioGroupRef = useRef<L.LayerGroup | null>(null);
   const onPickRef = useRef(onPickPoint);
   const onSelectZonaRef = useRef(onSelectZona);
+  const onRioCarregadoRef = useRef(onRioCarregado);
+  onRioCarregadoRef.current = onRioCarregado;
 
   useEffect(() => {
     onPickRef.current = onPickPoint;
@@ -86,9 +199,29 @@ export function RiverMap({
       ],
     });
 
+    // Camada do rio fica abaixo dos marcadores das zonas
+    const rioGroup = L.layerGroup().addTo(map);
     const overlayGroup = L.layerGroup().addTo(map);
     mapRef.current = map;
     overlayGroupRef.current = overlayGroup;
+    rioGroupRef.current = rioGroup;
+
+    if (mode === "zones") {
+      let cancelado = false;
+      fetch(URL_TRACADO_RIO)
+        .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
+        .then((geojson: GeoJSON.GeoJsonObject) => {
+          if (cancelado) return;
+          desenharRio(map, rioGroup, geojson);
+          onRioCarregadoRef.current?.();
+        })
+        .catch((err) => {
+          console.warn("Traçado do Rio Ceará-Mirim indisponível:", err);
+        });
+      map.once("unload", () => {
+        cancelado = true;
+      });
+    }
 
     if (mode === "picker") {
       map.on("click", (e: L.LeafletMouseEvent) => {
@@ -103,6 +236,7 @@ export function RiverMap({
       mapRef.current = null;
       tileLayerRef.current = null;
       overlayGroupRef.current = null;
+      rioGroupRef.current = null;
     };
   }, [mode]);
 
@@ -154,7 +288,8 @@ export function RiverMap({
         const exibeDen =
           mostrarDenuncias && (modoCamada === "denuncias" || modoCamada === "combinado");
 
-        let cor = COR_QUALIDADE[statusAgua];
+        const usoAgua = colorirPorUso && exibeAgua ? zona.uso_agua : null;
+        let cor = usoAgua ? COR_SEMAFORO[usoAgua.status] : COR_QUALIDADE[statusAgua];
         if (!exibeAgua && exibeDen) {
           cor = totalDenuncias >= 3 ? "#dc2626" : totalDenuncias >= 1 ? "#d97706" : "#64748b";
         }
@@ -193,6 +328,19 @@ export function RiverMap({
             `<div style="color:#64748b;font-size:12px;margin-bottom:8px">${escapeHtml(zona.municipio)} — ${escapeHtml(zona.uf)}</div>`,
           ];
 
+          if (usoAgua) {
+            linhasPopup.push(
+              `<div style="margin-bottom:6px;padding:6px 8px;border-radius:8px;border:1px solid ${COR_SEMAFORO[usoAgua.status]}">`,
+              `<div style="font-size:12px"><strong>${escapeHtml(usoAgua.uso_nome)}:</strong> <span style="color:${COR_SEMAFORO[usoAgua.status]};font-weight:600">${escapeHtml(LABEL_SEMAFORO[usoAgua.status])}</span></div>`,
+              `<div style="font-size:11px;color:#475569;margin-top:2px">${escapeHtml(usoAgua.motivo)}</div>`,
+              usoAgua.coleta_data_hora
+                ? `<div style="font-size:11px;color:#475569;margin-top:2px">Coleta avaliada: ${escapeHtml(formatarDataBR(usoAgua.coleta_data_hora))}</div>`
+                : "",
+              `<div style="font-size:10px;color:#94a3b8;margin-top:4px">${escapeHtml(usoAgua.aviso)}</div>`,
+              `</div>`,
+            );
+          }
+
           if (exibeAgua && zona.coletas) {
             const labelStatus = LABELS_STATUS_QUALIDADE[statusAgua] ?? statusAgua;
             linhasPopup.push(
@@ -217,7 +365,7 @@ export function RiverMap({
                   ? String(zona.coletas.parametro_selecionado.valor)
                   : "—");
               linhasPopup.push(
-                `<div style="font-size:11px;color:#0f766e;margin-top:2px">${escapeHtml(meta?.shortLabel ?? zona.coletas.parametro_selecionado.parametro)}: <strong>${escapeHtml(valorExib)}</strong> ${escapeHtml(meta?.unit ?? "")}</div>`,
+                `<div style="font-size:11px;color:#00796b;margin-top:2px">${escapeHtml(meta?.shortLabel ?? zona.coletas.parametro_selecionado.parametro)}: <strong>${escapeHtml(valorExib)}</strong> ${escapeHtml(meta?.unit ?? "")}</div>`,
               );
             }
             linhasPopup.push(`</div>`);
@@ -260,7 +408,7 @@ export function RiverMap({
         radius: 8,
         color: "#ffffff",
         weight: 2.5,
-        fillColor: "#047857",
+        fillColor: "#00695c",
         fillOpacity: 1,
       }).addTo(group);
       map.setView(pos, 13);
@@ -271,6 +419,7 @@ export function RiverMap({
     modoCamada,
     mostrarColetas,
     mostrarDenuncias,
+    colorirPorUso,
     zonaDestacadaId,
     point,
   ]);

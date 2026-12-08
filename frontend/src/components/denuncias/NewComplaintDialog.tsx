@@ -154,12 +154,12 @@ export function NewComplaintDialog({
       {protocoloGerado ? (
         <div className="space-y-5 py-2">
           <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-6 text-center">
-            <CheckCircle2 className="mx-auto size-10 text-[#047857]" />
+            <CheckCircle2 className="mx-auto size-10 text-brand-dark" />
             <p className="mt-3 text-sm font-medium text-emerald-950">
               Seu relato foi recebido pela equipe técnica
             </p>
             <div className="mt-3 inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2">
-              <span className="font-mono text-lg font-bold tracking-wide text-[#047857]">
+              <span className="font-mono text-lg font-bold tracking-wide text-brand-dark">
                 {protocoloGerado}
               </span>
               <button
@@ -183,7 +183,7 @@ export function NewComplaintDialog({
       ) : (
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
           <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200/80 bg-emerald-50/60 p-3.5 text-xs text-emerald-950">
-            <Shield className="mt-0.5 size-4 shrink-0 text-[#047857]" />
+            <Shield className="mt-0.5 size-4 shrink-0 text-brand-dark" />
             <p>
               <strong>Anonimato garantido:</strong> não solicitamos nome, telefone, e-mail nem
               armazenamos seu IP. Metadados EXIF (como GPS da câmera) são removidos automaticamente
@@ -198,7 +198,7 @@ export function NewComplaintDialog({
                 required
                 value={categoria}
                 onChange={(e) => setCategoria(e.target.value as CategoriaDenuncia)}
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#047857] focus:outline-none focus:ring-2 focus:ring-[#047857]/20"
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand-dark focus:outline-none focus:ring-2 focus:ring-brand-dark/20"
               >
                 {CATEGORIAS_DENUNCIA_LISTA.map((cat) => (
                   <option key={cat.value} value={cat.value}>
@@ -216,7 +216,7 @@ export function NewComplaintDialog({
                 type="datetime-local"
                 value={dataOcorrencia}
                 onChange={(e) => setDataOcorrencia(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#047857] focus:outline-none focus:ring-2 focus:ring-[#047857]/20"
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand-dark focus:outline-none focus:ring-2 focus:ring-brand-dark/20"
               />
             </div>
           </div>
@@ -232,7 +232,7 @@ export function NewComplaintDialog({
               value={localDescritivo}
               onChange={(e) => setLocalDescritivo(e.target.value)}
               placeholder="Ex.: Margem do rio, próximo à ponte do Centro"
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#047857] focus:outline-none focus:ring-2 focus:ring-[#047857]/20"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand-dark focus:outline-none focus:ring-2 focus:ring-brand-dark/20"
             />
           </div>
 
@@ -247,7 +247,7 @@ export function NewComplaintDialog({
               value={descricao}
               onChange={(e) => setDescricao(e.target.value)}
               placeholder="Descreva o que foi observado (cor da água, cheiro, presença de resíduos, tubulação, etc.). Não informe dados pessoais."
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#047857] focus:outline-none focus:ring-2 focus:ring-[#047857]/20"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand-dark focus:outline-none focus:ring-2 focus:ring-brand-dark/20"
             />
           </div>
 
@@ -349,8 +349,8 @@ export function NewComplaintDialog({
                 </button>
               </div>
             ) : (
-              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-4 py-5 text-xs text-slate-600 transition-colors hover:border-[#047857] hover:bg-emerald-50/30">
-                <ImagePlus className="size-4 text-[#047857]" />
+              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-4 py-5 text-xs text-slate-600 transition-colors hover:border-brand-dark hover:bg-emerald-50/30">
+                <ImagePlus className="size-4 text-brand-dark" />
                 <span>Clique para selecionar uma imagem</span>
                 <input
                   type="file"

@@ -232,6 +232,7 @@ export const apiPainel = {
     status_denuncia?: string;
     status_qualidade?: string;
     parametro?: string;
+    uso?: string;
   }) => request<MapaResponse>(`/painel/mapa/${construirQuery(filtros)}`),
 };
 

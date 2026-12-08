@@ -232,3 +232,76 @@ Evita dependência de CORS/JWT em desenvolvimento, elimina bloat de componentes 
 
 - O desenvolvimento local requer Node.js 20+ para `npm install`, `npm run typecheck`, `npm run build` e `npm run dev` dentro de `frontend/`.
 - Qualquer nova tela ou campo de API deve ser tipado em `frontend/src/types/api.ts` e consumido exclusivamente via `frontend/src/lib/api.ts`.
+
+## Bot do Telegram (`apps/bot`) integrado ao registro de denúncias
+
+- **Data:** 08/12/2026
+- **Status:** aceita
+
+### Contexto
+
+O CDU-014 prevê denúncia por bot de mensageria. Para o pitch, a equipe escolheu o Telegram, com fluxo rápido (categoria em botões, descrição, localização nativa opcional, foto opcional) e consulta anônima por protocolo.
+
+### Decisão
+
+1. Criar o app `apps/bot`, dependente de `denuncias` e `territorio`, usando a biblioteca `python-telegram-bot` em modo *long polling* via management command `python manage.py bot_telegram`.
+2. O bot chama diretamente o service `registrar_denuncia` com `canal=CanalDenuncia.TELEGRAM` (canal já existente; sem novo valor `BOT`) e `consultar_denuncia_por_protocolo` para `/status <protocolo>`.
+3. O token vem exclusivamente da variável de ambiente `TELEGRAM_BOT_TOKEN`.
+4. Privacidade: nenhum identificador do Telegram (`chat_id`, usuário, nome, telefone) é persistido ou registrado em log; o limitador de envios por conversa vive apenas em memória. O log do `httpx` é elevado para `WARNING` para não expor o token nas URLs.
+
+### Justificativa
+
+Reaproveita integralmente as validações, o protocolo e o anonimato do registro pelo site, sem duplicar regras nem expor um endpoint HTTP extra. `python-telegram-bot` oferece `ConversationHandler` e teclados nativos, reduzindo código próprio.
+
+### Consequências
+
+- Nova dependência em `requirements.txt`.
+- O bot roda como processo separado do servidor web.
+- Quando o usuário não envia localização, o bot pede o local aproximado em texto, pois `local_descritivo` é obrigatório.
+
+## Traçado do Rio Ceará-Mirim em GeoJSON estático
+
+- **Data:** 08/12/2026
+- **Status:** aceita
+
+### Contexto
+
+O mapa público precisa mostrar o curso do rio e o sentido Montante → Centro → Jusante para explicar como um problema rio acima afeta os trechos abaixo.
+
+### Decisão
+
+Versionar o traçado do curso principal como arquivo estático `frontend/public/geo/rio-ceara-mirim.geojson` (WGS84, vértices ordenados da nascente à foz, fonte e licença na propriedade `fonte`) e carregá-lo com `L.geoJSON` do próprio Leaflet. As setas de sentido são calculadas no frontend a partir dos vértices, sem bibliotecas adicionais. Sem `shapely` e sem endpoint de backend.
+
+### Justificativa
+
+O traçado é dado de referência que não muda com a operação da plataforma; servir como arquivo estático é o caminho mais simples e não adiciona dependências.
+
+### Consequências
+
+- Se o arquivo estiver ausente, o mapa funciona normalmente sem a camada do rio.
+- A atualização do traçado exige substituir o arquivo.
+
+## Painel trimestral, série semanal e identidade visual
+
+- **Data:** 08/12/2026
+- **Status:** aceita
+
+### Contexto
+
+Ajustes finais de produto para o pitch: alinhar o período padrão à cadência de campanhas e à validade das coletas (90 dias), tornar a linguagem acessível a moradores e pescadores e aplicar a marca.
+
+### Decisão
+
+1. Período padrão "Último trimestre (90 dias)" no Painel e no Mapa (atende o CDU-011).
+2. Séries do dashboard agrupadas por semana (segunda-feira, fuso do projeto) quando o período passa de 45 dias (`LIMIAR_DIAS_AGRUPAMENTO_SEMANAL`); a resposta informa `agrupamento_serie`.
+3. Termo "Dashboard" substituído por "Painel da Bacia — Rio Ceará-Mirim" na interface (rota e endpoint inalterados).
+4. Paleta da marca a partir da logo: `#00897A` para ícones e destaques e `#00695C` para texto e botões (contraste ≥ 6:1). Cores de status do semáforo inalteradas.
+5. Filtro do mapa por uso da água (`?uso=` em `/api/v1/painel/mapa/`), com "Irrigação" usando a regra `hortalica_crua` (Classe 1, mais protetiva).
+
+### Justificativa
+
+Mantém a avaliação CONAMA e o semáforo existentes como única fonte de verdade, mudando apenas agregação e apresentação.
+
+### Consequências
+
+- Clientes da API devem considerar `agrupamento_serie` ao rotular a série.

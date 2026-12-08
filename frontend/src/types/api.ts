@@ -192,6 +192,12 @@ export interface SemaforoUsoItem {
   aviso: string;
 }
 
+/** Semáforo de uso no mapa, com a coleta que foi avaliada. */
+export interface MapaUsoAgua extends SemaforoUsoItem {
+  coleta_protocolo: string | null;
+  coleta_data_hora: string | null;
+}
+
 export interface SemaforoConsolidadoResponse {
   coleta_protocolo: string | null;
   coleta_data_hora: string | null;
@@ -267,7 +273,11 @@ export interface DashboardResponse {
   parametro_serie: string | null;
   serie_parametro: SerieParametroItem[] | null;
   top_parametros_criticos: Array<{ parametro: string; ocorrencias: number }>;
+  agrupamento_serie: AgrupamentoSerie;
+  possui_dados_demonstrativos: boolean;
 }
+
+export type AgrupamentoSerie = "dia" | "semana";
 
 export type ModoMapa = "agua" | "denuncias" | "combinado";
 
@@ -298,11 +308,15 @@ export interface MapaZonaItem {
     total_denuncias: number;
     por_status: Record<string, number>;
   } | null;
+  /** Semáforo do uso pedido em `?uso=` (coleta mais recente da zona, fora do filtro de período). */
+  uso_agua: MapaUsoAgua | null;
 }
 
 export interface MapaResponse {
   referencia_em: string;
   modo: ModoMapa;
+  uso: string | null;
+  possui_dados_demonstrativos: boolean;
   dias_max_coleta_recente: number;
   total_coletas: number;
   total_denuncias_publicas: number;
