@@ -29,3 +29,8 @@ BACIA_LNG_MAX = -35.10
 # Restrições de upload de imagem das denúncias.
 TAMANHO_MAX_FOTO_BYTES = 5 * 1024 * 1024  # 5 MB
 FORMATOS_FOTO_PERMITIDOS = ("JPEG", "PNG", "WEBP")
+
+# Limites configuráveis para importação de planilhas (.csv e .xlsx).
+TAMANHO_MAX_PLANILHA_BYTES = 10 * 1024 * 1024  # 10 MB
+MAX_LINHAS_IMPORTACAO = 5000
+EXTENSOES_PLANILHA_PERMITIDAS = (".csv", ".xlsx")
