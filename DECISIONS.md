@@ -338,3 +338,4 @@ Segue o padrão da disciplina e cabe no plano gratuito: sem worker pago, o webho
 - A primeira mensagem ao bot após o serviço dormir pode levar cerca de 1 minuto (o Telegram reenvia o update).
 - O PostgreSQL gratuito do Render expira em 30 dias; o histórico do bot em memória se perde a cada reinício.
 - Testes rodam em SQLite; a suíte também foi validada contra PostgreSQL 16.
+- `SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"`: o padrão do Django (`same-origin`) não envia `Referer` e o OpenStreetMap bloqueia os tiles do mapa ("Access blocked"). Só a origem do site é enviada, sem caminho.
