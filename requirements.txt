@@ -1,3 +1,6 @@
-# Dependências de produção.
-# Adicione aqui as dependências da aplicação quando o projeto Django for inicializado.
-# Não fixe versões nem escolha banco de dados sem registrar a decisão em DECISIONS.md.
+# Dependências de produção (ver DECISIONS.md).
+Django>=5.2.8,<6.0
+djangorestframework
+pandas
+openpyxl
+Pillow
