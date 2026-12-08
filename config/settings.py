@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "rest_framework",
     "apps.core",
+    "apps.usuarios",
 ]
 
 MIDDLEWARE = [
@@ -77,6 +78,8 @@ DATABASES = {
         "NAME": BASE_DIR / os.environ.get("DJANGO_SQLITE_PATH", "db.sqlite3"),
     }
 }
+
+AUTH_USER_MODEL = "usuarios.Operador"
 
 AUTH_PASSWORD_VALIDATORS = [
     {
