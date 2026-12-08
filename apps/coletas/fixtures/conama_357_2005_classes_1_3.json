@@ -1,0 +1,766 @@
+[
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 101,
+    "fields": {
+      "parametro": "ph",
+      "classe_conama": 1,
+      "unidade": "",
+      "valor_minimo": 6.0,
+      "valor_maximo": 9.0,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "",
+      "condicao_min": null,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 102,
+    "fields": {
+      "parametro": "od",
+      "classe_conama": 1,
+      "unidade": "mg/L",
+      "valor_minimo": 6.0,
+      "valor_maximo": null,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "",
+      "condicao_min": null,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 103,
+    "fields": {
+      "parametro": "dbo",
+      "classe_conama": 1,
+      "unidade": "mg/L",
+      "valor_minimo": null,
+      "valor_maximo": 3.0,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "",
+      "condicao_min": null,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 104,
+    "fields": {
+      "parametro": "coliformes_termotolerantes",
+      "classe_conama": 1,
+      "unidade": "NMP/100mL",
+      "valor_minimo": null,
+      "valor_maximo": 200.0,
+      "maximo_exclusivo": true,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "",
+      "condicao_min": null,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 105,
+    "fields": {
+      "parametro": "fosforo_total",
+      "classe_conama": 1,
+      "unidade": "mg P/L",
+      "valor_minimo": null,
+      "valor_maximo": 0.1,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "",
+      "condicao_min": null,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 106,
+    "fields": {
+      "parametro": "turbidez",
+      "classe_conama": 1,
+      "unidade": "UNT",
+      "valor_minimo": null,
+      "valor_maximo": 40.0,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "",
+      "condicao_min": null,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 107,
+    "fields": {
+      "parametro": "clorofila",
+      "classe_conama": 1,
+      "unidade": "µg/L",
+      "valor_minimo": null,
+      "valor_maximo": 10.0,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "",
+      "condicao_min": null,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 108,
+    "fields": {
+      "parametro": "cianobacterias",
+      "classe_conama": 1,
+      "unidade": "cél/mL",
+      "valor_minimo": null,
+      "valor_maximo": 20000.0,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "",
+      "condicao_min": null,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 109,
+    "fields": {
+      "parametro": "nitrogenio_amoniacal",
+      "classe_conama": 1,
+      "unidade": "mg N/L",
+      "valor_minimo": null,
+      "valor_maximo": 3.7,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "ph",
+      "condicao_min": null,
+      "condicao_max": 7.5,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 110,
+    "fields": {
+      "parametro": "nitrogenio_amoniacal",
+      "classe_conama": 1,
+      "unidade": "mg N/L",
+      "valor_minimo": null,
+      "valor_maximo": 2.0,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "ph",
+      "condicao_min": 7.5,
+      "condicao_max": 8.0,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 111,
+    "fields": {
+      "parametro": "nitrogenio_amoniacal",
+      "classe_conama": 1,
+      "unidade": "mg N/L",
+      "valor_minimo": null,
+      "valor_maximo": 1.0,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "ph",
+      "condicao_min": 8.0,
+      "condicao_max": 8.5,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 112,
+    "fields": {
+      "parametro": "nitrogenio_amoniacal",
+      "classe_conama": 1,
+      "unidade": "mg N/L",
+      "valor_minimo": null,
+      "valor_maximo": 0.5,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "ph",
+      "condicao_min": 8.5,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 113,
+    "fields": {
+      "parametro": "teor_oleos_graxas",
+      "classe_conama": 1,
+      "unidade": "",
+      "valor_minimo": null,
+      "valor_maximo": null,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": false,
+      "condicao_parametro": "",
+      "condicao_min": null,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 114,
+    "fields": {
+      "parametro": "cobre_dissolvido",
+      "classe_conama": 1,
+      "unidade": "mg/L",
+      "valor_minimo": null,
+      "valor_maximo": 0.009,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "",
+      "condicao_min": null,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 115,
+    "fields": {
+      "parametro": "chumbo_total",
+      "classe_conama": 1,
+      "unidade": "mg/L",
+      "valor_minimo": null,
+      "valor_maximo": 0.01,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "",
+      "condicao_min": null,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 116,
+    "fields": {
+      "parametro": "zinco_total",
+      "classe_conama": 1,
+      "unidade": "mg/L",
+      "valor_minimo": null,
+      "valor_maximo": 0.18,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "",
+      "condicao_min": null,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 117,
+    "fields": {
+      "parametro": "niquel_total",
+      "classe_conama": 1,
+      "unidade": "mg/L",
+      "valor_minimo": null,
+      "valor_maximo": 0.025,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "",
+      "condicao_min": null,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 118,
+    "fields": {
+      "parametro": "mercurio_total",
+      "classe_conama": 1,
+      "unidade": "mg/L",
+      "valor_minimo": null,
+      "valor_maximo": 0.0002,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "",
+      "condicao_min": null,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 119,
+    "fields": {
+      "parametro": "cadmio_total",
+      "classe_conama": 1,
+      "unidade": "mg/L",
+      "valor_minimo": null,
+      "valor_maximo": 0.001,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "",
+      "condicao_min": null,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 120,
+    "fields": {
+      "parametro": "cromo_total",
+      "classe_conama": 1,
+      "unidade": "mg/L",
+      "valor_minimo": null,
+      "valor_maximo": 0.05,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "",
+      "condicao_min": null,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 301,
+    "fields": {
+      "parametro": "ph",
+      "classe_conama": 3,
+      "unidade": "",
+      "valor_minimo": 6.0,
+      "valor_maximo": 9.0,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "",
+      "condicao_min": null,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 302,
+    "fields": {
+      "parametro": "od",
+      "classe_conama": 3,
+      "unidade": "mg/L",
+      "valor_minimo": 4.0,
+      "valor_maximo": null,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "",
+      "condicao_min": null,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 303,
+    "fields": {
+      "parametro": "dbo",
+      "classe_conama": 3,
+      "unidade": "mg/L",
+      "valor_minimo": null,
+      "valor_maximo": 10.0,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "",
+      "condicao_min": null,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 304,
+    "fields": {
+      "parametro": "coliformes_termotolerantes",
+      "classe_conama": 3,
+      "unidade": "NMP/100mL",
+      "valor_minimo": null,
+      "valor_maximo": 2500.0,
+      "maximo_exclusivo": true,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "",
+      "condicao_min": null,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 305,
+    "fields": {
+      "parametro": "fosforo_total",
+      "classe_conama": 3,
+      "unidade": "mg P/L",
+      "valor_minimo": null,
+      "valor_maximo": 0.15,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "",
+      "condicao_min": null,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 306,
+    "fields": {
+      "parametro": "turbidez",
+      "classe_conama": 3,
+      "unidade": "UNT",
+      "valor_minimo": null,
+      "valor_maximo": 100.0,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "",
+      "condicao_min": null,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 307,
+    "fields": {
+      "parametro": "clorofila",
+      "classe_conama": 3,
+      "unidade": "µg/L",
+      "valor_minimo": null,
+      "valor_maximo": 60.0,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "",
+      "condicao_min": null,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 308,
+    "fields": {
+      "parametro": "cianobacterias",
+      "classe_conama": 3,
+      "unidade": "cél/mL",
+      "valor_minimo": null,
+      "valor_maximo": 100000.0,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "",
+      "condicao_min": null,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 309,
+    "fields": {
+      "parametro": "nitrogenio_amoniacal",
+      "classe_conama": 3,
+      "unidade": "mg N/L",
+      "valor_minimo": null,
+      "valor_maximo": 13.3,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "ph",
+      "condicao_min": null,
+      "condicao_max": 7.5,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 310,
+    "fields": {
+      "parametro": "nitrogenio_amoniacal",
+      "classe_conama": 3,
+      "unidade": "mg N/L",
+      "valor_minimo": null,
+      "valor_maximo": 5.6,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "ph",
+      "condicao_min": 7.5,
+      "condicao_max": 8.0,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 311,
+    "fields": {
+      "parametro": "nitrogenio_amoniacal",
+      "classe_conama": 3,
+      "unidade": "mg N/L",
+      "valor_minimo": null,
+      "valor_maximo": 2.2,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "ph",
+      "condicao_min": 8.0,
+      "condicao_max": 8.5,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 312,
+    "fields": {
+      "parametro": "nitrogenio_amoniacal",
+      "classe_conama": 3,
+      "unidade": "mg N/L",
+      "valor_minimo": null,
+      "valor_maximo": 1.0,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "ph",
+      "condicao_min": 8.5,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 313,
+    "fields": {
+      "parametro": "teor_oleos_graxas",
+      "classe_conama": 3,
+      "unidade": "",
+      "valor_minimo": null,
+      "valor_maximo": null,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": false,
+      "condicao_parametro": "",
+      "condicao_min": null,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 314,
+    "fields": {
+      "parametro": "cobre_dissolvido",
+      "classe_conama": 3,
+      "unidade": "mg/L",
+      "valor_minimo": null,
+      "valor_maximo": 0.013,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "",
+      "condicao_min": null,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 315,
+    "fields": {
+      "parametro": "chumbo_total",
+      "classe_conama": 3,
+      "unidade": "mg/L",
+      "valor_minimo": null,
+      "valor_maximo": 0.033,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "",
+      "condicao_min": null,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 316,
+    "fields": {
+      "parametro": "zinco_total",
+      "classe_conama": 3,
+      "unidade": "mg/L",
+      "valor_minimo": null,
+      "valor_maximo": 5.0,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "",
+      "condicao_min": null,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 317,
+    "fields": {
+      "parametro": "niquel_total",
+      "classe_conama": 3,
+      "unidade": "mg/L",
+      "valor_minimo": null,
+      "valor_maximo": 0.025,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "",
+      "condicao_min": null,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 318,
+    "fields": {
+      "parametro": "mercurio_total",
+      "classe_conama": 3,
+      "unidade": "mg/L",
+      "valor_minimo": null,
+      "valor_maximo": 0.002,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "",
+      "condicao_min": null,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 319,
+    "fields": {
+      "parametro": "cadmio_total",
+      "classe_conama": 3,
+      "unidade": "mg/L",
+      "valor_minimo": null,
+      "valor_maximo": 0.01,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "",
+      "condicao_min": null,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.limitereferencia",
+    "pk": 320,
+    "fields": {
+      "parametro": "cromo_total",
+      "classe_conama": 3,
+      "unidade": "mg/L",
+      "valor_minimo": null,
+      "valor_maximo": 0.05,
+      "maximo_exclusivo": false,
+      "valor_booleano_permitido": null,
+      "condicao_parametro": "",
+      "condicao_min": null,
+      "condicao_max": null,
+      "margem_atencao_percentual": null,
+      "norma": "CONAMA 357/2005"
+    }
+  },
+  {
+    "model": "coletas.regrausoagua",
+    "pk": 1,
+    "fields": {
+      "codigo": "hortalica_crua",
+      "nome": "Irrigação de hortaliças cruas",
+      "classe_minima": 1,
+      "parametros_obrigatorios": ["coliformes_termotolerantes", "ph"],
+      "descricao": "Irrigação de hortaliças consumidas cruas (CONAMA 357/2005, Art. 4º — Classe 1)."
+    }
+  },
+  {
+    "model": "coletas.regrausoagua",
+    "pk": 2,
+    "fields": {
+      "codigo": "banho",
+      "nome": "Banho e recreação de contato primário",
+      "classe_minima": 2,
+      "parametros_obrigatorios": ["coliformes_termotolerantes", "ph", "turbidez"],
+      "descricao": "Recreação de contato primário, como natação e banho (CONAMA 357/2005, Art. 4º — Classe 2)."
+    }
+  },
+  {
+    "model": "coletas.regrausoagua",
+    "pk": 3,
+    "fields": {
+      "codigo": "pesca",
+      "nome": "Pesca amadora",
+      "classe_minima": 3,
+      "parametros_obrigatorios": ["od", "ph", "turbidez"],
+      "descricao": "Pesca amadora (CONAMA 357/2005, Art. 4º — Classe 3)."
+    }
+  },
+  {
+    "model": "coletas.regrausoagua",
+    "pk": 4,
+    "fields": {
+      "codigo": "dessedentacao",
+      "nome": "Dessedentação de animais",
+      "classe_minima": 3,
+      "parametros_obrigatorios": ["coliformes_termotolerantes", "od", "ph"],
+      "descricao": "Dessedentação de animais (CONAMA 357/2005, Art. 4º — Classe 3)."
+    }
+  }
+]
