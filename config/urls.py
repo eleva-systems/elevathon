@@ -12,6 +12,7 @@ urlpatterns = [
     path("api/v1/", include("apps.usuarios.urls")),
     path("api/v1/", include("apps.territorio.urls")),
     path("api/v1/", include("apps.coletas.urls")),
+    path("api/v1/", include("apps.planilhas.urls")),
 ]
 
 if settings.DEBUG:
