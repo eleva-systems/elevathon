@@ -55,7 +55,7 @@ export function LoginPage() {
         </div>
 
         <div className="flex flex-col justify-center p-7 sm:p-10 md:col-span-7">
-          <img src="/logo.png" alt={NOME_PLATAFORMA} className="size-16" />
+          <img src="/brand/emblema.svg" alt={NOME_PLATAFORMA} className="size-20" />
 
           <h1 className="mt-5 text-2xl font-bold tracking-tight text-slate-900">
             Acesso da equipe

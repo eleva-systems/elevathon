@@ -2,16 +2,28 @@
 @import "leaflet/dist/leaflet.css";
 
 @theme {
-  /* Cores da marca (logo.png). #00897a só para ícones/destaques grandes (contraste 4,3:1);
-     texto e botões usam brand-dark (#00695c, contraste ~6,8:1 sobre branco). */
-  --color-brand: #00897a;
-  --color-brand-dark: #00695c;
-  --color-brand-darker: #004d40;
-  --color-brand-accent: #00796b;
-  --color-brand-soft: #e0f2f1;
+  /* Identidade visual Águas Claras (brand-tokens.css do pacote de logos).
+     brand (#0284c7, contraste 4,1:1) só em ícones e destaques grandes; texto e botões usam
+     brand-dark (#0369a1, ~5,9:1 sobre branco). brand-accent é o teal-700 (#0f766e, ~5,5:1),
+     a versão legível do teal da marca; brand-teal (#0d9488) e brand-sky (#0ea5e9) só em
+     gradientes e ilustrações. */
+  --color-brand: #0284c7;
+  --color-brand-dark: #0369a1;
+  --color-brand-darker: #075985;
+  --color-brand-accent: #0f766e;
+  --color-brand-soft: #e0f2fe;
+  --color-brand-sky: #0ea5e9;
+  --color-brand-teal: #0d9488;
+  --color-brand-ice: #f0f9ff;
+  --color-brand-alerta: #f59e0b;
   --color-rio: #1565c0;
   --color-surface: #f8fafc;
   --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Gradiente oficial da marca (céu → teal), para faixas e destaques. */
+@utility bg-brand-gradient {
+  background-image: linear-gradient(135deg, #0ea5e9 0%, #0d9488 100%);
 }
 
 :root {

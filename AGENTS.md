@@ -47,8 +47,8 @@ A interface web é uma SPA em **React 19 + TypeScript + Vite + Tailwind CSS v4**
 - `frontend/src/lib/api.ts`: cliente HTTP centralizado com `credentials: "include"`, obtenção automática de cookie CSRF (`/api/v1/auth/csrf/`) e envio de `X-CSRFToken`.
 - `frontend/src/contexts/AuthContext.tsx`: estado de sessão real (`/api/v1/auth/me/`, `login`, `logout`).
 - `frontend/src/pages/` e `frontend/src/components/`: telas (`DashboardPage` — exibida como "Painel da Bacia — Rio Ceará-Mirim"; na interface nunca usar o termo "Dashboard" —, `MapPage`, `ComplaintsPage`, `LoginPage`, `AdminPage`) e modais/componentes de domínio (`coletas`, `denuncias`, `mapa`, `painel`, `planilhas`, `common`, `layout`, `ui`).
-- `frontend/public/`: `logo.png` (favicon, menu e login) e `geo/rio-ceara-mirim.geojson` (traçado do rio, vértices da nascente à foz).
-- Paleta: tokens `brand*` em `frontend/src/styles/index.css` (cor da logo `#00897A` só para ícones/destaques; texto e botões em `brand-dark` `#00695C`). Cores de status do semáforo não usam os tokens de marca.
+- `frontend/public/`: identidade Águas Claras (`favicon.svg`/`.ico`/`-32x32.png` na aba e no menu, `apple-touch-icon.png`, `android-chrome-*.png`, `site.webmanifest`, `brand/emblema.svg` no login e `brand/og-banner.png` para pré-visualização de links) e `geo/rio-ceara-mirim.geojson` (traçado do rio, vértices da nascente à foz).
+- Paleta: tokens `brand*` em `frontend/src/styles/index.css`, do pacote de identidade Águas Claras (`brand` `#0284C7` só para ícones/destaques; texto e botões em `brand-dark` `#0369A1`; `brand-accent` `#0F766E`; `bg-brand-gradient` céu → teal). Cores de status do semáforo e verdes de sucesso não usam os tokens de marca.
 - Em desenvolvimento, `frontend/vite.config.ts` faz proxy de `/api` e `/media` para `http://127.0.0.1:8000` (sem CORS).
 - Regras permanentes no frontend: nunca introduzir mocks ou dados fictícios; nunca coletar contato/PII em denúncias; nunca exibir coordenadas exatas de denúncias no mapa público; sanitizar strings antes de inserir em HTML de popups do Leaflet.
 

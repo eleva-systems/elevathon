@@ -209,17 +209,19 @@ export function ComplaintsPage() {
       </div>
 
       {/* Hero banner */}
-      <div className="relative overflow-hidden rounded-2xl border border-emerald-900/15">
-        <RiverArtwork variant="banner" className="absolute inset-0" />
+      <div className="relative overflow-hidden rounded-2xl border border-sky-900/15">
+        <div className="absolute inset-0">
+          <RiverArtwork variant="banner" />
+        </div>
         <div className="relative z-10 bg-gradient-to-r from-slate-950/65 via-slate-950/40 to-transparent px-6 py-7 text-white sm:px-8">
           <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
             Um rio saudável começa com você.
           </h2>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-emerald-50/90">
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-sky-50/90">
             Ao compartilhar ocorrências nas margens ou no leito do rio, você orienta ações de
             fiscalização, coletas de verificação e cuidados com toda a comunidade.
           </p>
-          <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-emerald-100">
+          <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-sky-100">
             <span className="inline-flex items-center gap-1.5">
               <HeartHandshake className="size-3.5" /> Saúde pública
             </span>
@@ -257,7 +259,7 @@ export function ComplaintsPage() {
           </form>
 
           {resultadoProt && (
-            <div className="mt-4 space-y-2.5 rounded-xl border border-emerald-200 bg-emerald-50/40 p-3.5 text-xs">
+            <div className="mt-4 space-y-2.5 rounded-xl border border-sky-200 bg-brand-ice p-3.5 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono font-bold text-brand-dark">
                   {resultadoProt.protocolo}
@@ -270,7 +272,7 @@ export function ComplaintsPage() {
               {resultadoProt.local_descritivo && (
                 <p className="text-slate-600">{resultadoProt.local_descritivo}</p>
               )}
-              <div className="space-y-1 border-t border-emerald-200/70 pt-2">
+              <div className="space-y-1 border-t border-sky-200/70 pt-2">
                 <p className="font-medium text-slate-700">Linha do tempo:</p>
                 {resultadoProt.datas_transicoes.map((t, idx) => (
                   <p key={idx} className="flex items-center justify-between text-slate-600">

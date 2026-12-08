@@ -182,7 +182,7 @@ export function NewComplaintDialog({
         </div>
       ) : (
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-          <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200/80 bg-emerald-50/60 p-3.5 text-xs text-emerald-950">
+          <div className="flex items-start gap-2.5 rounded-xl border border-sky-200/80 bg-brand-ice p-3.5 text-xs text-sky-950">
             <Shield className="mt-0.5 size-4 shrink-0 text-brand-dark" />
             <p>
               <strong>Anonimato garantido:</strong> não solicitamos nome, telefone, e-mail nem
@@ -349,7 +349,7 @@ export function NewComplaintDialog({
                 </button>
               </div>
             ) : (
-              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-4 py-5 text-xs text-slate-600 transition-colors hover:border-brand-dark hover:bg-emerald-50/30">
+              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-4 py-5 text-xs text-slate-600 transition-colors hover:border-brand-dark hover:bg-brand-ice">
                 <ImagePlus className="size-4 text-brand-dark" />
                 <span>Clique para selecionar uma imagem</span>
                 <input

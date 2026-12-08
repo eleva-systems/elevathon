@@ -280,6 +280,8 @@ O traçado é dado de referência que não muda com a operação da plataforma; 
 
 - Se o arquivo estiver ausente, o mapa funciona normalmente sem a camada do rio.
 - A atualização do traçado exige substituir o arquivo.
+- Origem do arquivo: da nascente até perto de Taipu, camada WFS `SEMARH:Cursos_Agua` do SIGHMA-RN (Base Hidrográfica Ottocodificada da ANA, versão de 2023, curso `cocursodag` 75718); daí até a foz, o `waterway=river` "Rio Ceará-Mirim" do OpenStreetMap (© contribuidores do OpenStreetMap, licença ODbL), que é o mesmo desenhado no mapa de fundo. O OSM só tem o rio nomeado nesse baixo curso (~75 km); na parte alta ele se afasta em média ~50 m do SIGHMA, por isso a emenda. Simplificação Douglas-Peucker com tolerância de 3 m (1.334 vértices, ~31 KB). A atribuição aparece no mapa a partir da propriedade `fonte`.
+- Os três trechos do `seed_demo` ficam sobre esse traçado, no vértice mais próximo dos pontos de coleta publicados no GeoSIG do IGARN: Barragem de Poço Branco (Montante, município de Poço Branco), Ponte da BR-406 em Taipu (Centro, município de Taipu) e Jusante de Ceará-Mirim/Usina São Francisco (Jusante, município de Ceará-Mirim). Só as posições seguem o IGARN; os valores das coletas continuam demonstrativos.
 
 ## Painel trimestral, série semanal e identidade visual
 
@@ -295,7 +297,7 @@ Ajustes finais de produto para o pitch: alinhar o período padrão à cadência 
 1. Período padrão "Último trimestre (90 dias)" no Painel e no Mapa (atende o CDU-011).
 2. Séries do dashboard agrupadas por semana (segunda-feira, fuso do projeto) quando o período passa de 45 dias (`LIMIAR_DIAS_AGRUPAMENTO_SEMANAL`); a resposta informa `agrupamento_serie`.
 3. Termo "Dashboard" substituído por "Painel da Bacia — Rio Ceará-Mirim" na interface (rota e endpoint inalterados).
-4. Paleta da marca a partir da logo: `#00897A` para ícones e destaques e `#00695C` para texto e botões (contraste ≥ 6:1). Cores de status do semáforo inalteradas.
+4. Identidade visual do pacote "Águas Claras" (nome exibido "Águas Claras"): `#0284C7` para ícones e destaques, `#0369A1` para texto e botões (contraste ~5,9:1) e `#0F766E` como acento teal; o `#0D9488` e o `#0EA5E9` do pacote só em gradientes, por não atingirem 4,5:1 em texto. Cores de status do semáforo e verdes de sucesso inalterados.
 5. Filtro do mapa por uso da água (`?uso=` em `/api/v1/painel/mapa/`), com "Irrigação" usando a regra `hortalica_crua` (Classe 1, mais protetiva).
 
 ### Justificativa
