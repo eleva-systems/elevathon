@@ -204,3 +204,31 @@ Garante aderência técnica à norma CONAMA 357/2005 (Classe 2) sem inventar lim
 
 - Os limites das Classes 1 e 3 continuam pendentes de fornecimento antes da ativação completa do semáforo.
 - A fixture CONAMA de Classe 2 terá validação em testes contra lacunas e sobreposição de faixas de pH.
+
+## Arquitetura do Frontend React (`frontend/`)
+
+- **Data:** 08/12/2026
+- **Status:** aceita
+
+### Contexto
+
+Com a API REST `/api/v1/` concluída (incluindo autenticação por sessão + CSRF, dashboard, mapa por centroide, coletas, planilhas, denúncias e semáforo de uso da água), foi iniciada a camada de interface web em React, adaptando o protótipo visual aos contratos e regras reais do backend.
+
+### Decisão
+
+1. **Stack enxuta em `frontend/`:** SPA em **React 19 + TypeScript + Vite 6 + Tailwind CSS v4**, roteamento via **`react-router-dom`** (sem necessidade de codegen), gráficos com **Recharts**, mapa interativo com **Leaflet**, modais acessíveis com **`@radix-ui/react-dialog`**, ícones com **`lucide-react`** e notificações com **`sonner`**.
+2. **Integração sem CORS em desenvolvimento:** o `vite.config.ts` configura proxy para `/api` e `/media` apontando para `http://127.0.0.1:8000` com `changeOrigin: false`, preservando mesma origem para cookies de sessão (`credentials: "include"`) e validação CSRF (`GET /api/v1/auth/csrf/` + cabeçalho `X-CSRFToken`).
+3. **Alinhamento estrito às regras de domínio e privacidade:**
+   - Todos os dados simulados (*mocks*) foram eliminados; todas as telas consomem `/api/v1/`.
+   - **Anonimato em denúncias:** nenhum campo de contato/identificação no formulário; mapa público renderiza exclusivamente centroides de zona e contagens agregadas (nunca coordenadas exatas de denúncias).
+   - **Qualidade e Semáforo:** sem escore fictício `/100`; dashboard exibe `taxa_conformidade` CONAMA e série diária por parâmetro (`?parametro=`) excluindo `<LQ`; semáforo "Posso usar essa água?" integrado nos cards de zona do Dashboard e no modal de detalhes da coleta.
+   - **Planilhas e PDF:** importação em 2 passos (`previa` → `confirmar`) e exportação `.xlsx`/`.csv` pelo backend; botão de PDF mantido fora do escopo desta etapa.
+
+### Justificativa
+
+Evita dependência de CORS/JWT em desenvolvimento, elimina bloat de componentes não utilizados e garante que a interface reflita integralmente as regras de segurança, privacidade e avaliação CONAMA implementadas nos Services Django.
+
+### Consequências
+
+- O desenvolvimento local requer Node.js 20+ para `npm install`, `npm run typecheck`, `npm run build` e `npm run dev` dentro de `frontend/`.
+- Qualquer nova tela ou campo de API deve ser tipado em `frontend/src/types/api.ts` e consumido exclusivamente via `frontend/src/lib/api.ts`.
