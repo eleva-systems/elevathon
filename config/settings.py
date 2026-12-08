@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "apps.core",
     "apps.usuarios",
     "apps.territorio",
+    "apps.coletas",
 ]
 
 MIDDLEWARE = [
