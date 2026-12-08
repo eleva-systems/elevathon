@@ -33,7 +33,8 @@ Documentação de referência dos endpoints do backend Django/DRF da plataforma 
 - **Limites de taxa (`ScopedRateThrottle`):**
   - `login`: padrão `10/minute` (configurável via `THROTTLE_LOGIN`).
   - `denuncia_publica`: padrão `10/hour` (configurável via `THROTTLE_DENUNCIA_PUBLICA`).
-- **Arquivos de mídia:** `MEDIA_URL = /media/` é servido pelo Django apenas quando `DJANGO_DEBUG=true`.
+- **Arquivos de mídia:** `MEDIA_URL = /media/` é servido pelo Django apenas em desenvolvimento (`DEBUG`). Em produção, as fotos ficam no Cloudinary.
+- **Frontend em produção:** rotas fora de `api/`, `admin/`, `static/` e `media/` devolvem o `index.html` do React (`Cache-Control: no-cache`); arquivos do build são servidos pelo WhiteNoise.
 
 ---
 
@@ -321,7 +322,18 @@ Todos os endpoints de planilhas exigem **`IsTecnico`**.
 
 ## 7. Bot do Telegram (`apps/bot`)
 
-Não expõe endpoint HTTP: roda como processo separado (`python manage.py bot_telegram`, token em `TELEGRAM_BOT_TOKEN`; em desenvolvimento, com `DJANGO_DEBUG=true`, e em produção, com `DJANGO_SECRET_KEY` definida) e chama diretamente os services de denúncia.
+Token em `TELEGRAM_BOT_TOKEN`. Os handlers chamam diretamente os services de denúncia.
+
+- **Desenvolvimento:** long polling, `python manage.py bot_telegram` (processo separado).
+- **Produção:** webhook no próprio serviço web. `python manage.py bot_webhook` (roda no start do Render) aponta o bot para `<RENDER_EXTERNAL_URL>/api/v1/bot/webhook/`.
+
+### `POST /api/v1/bot/webhook/`
+
+Uso exclusivo do Telegram; não é chamado pelo frontend.
+
+- **Autenticação:** cabeçalho `X-Telegram-Bot-Api-Secret-Token`, igual ao segredo derivado de `TELEGRAM_WEBHOOK_SECRET` (SHA-256 em hexadecimal). Sem CSRF.
+- **Respostas:** `200` (update aceito; erros internos também respondem `200` para o Telegram não reenviar), `400` (corpo não é um objeto JSON), `403` (segredo ausente ou errado), `404` (bot sem `TELEGRAM_BOT_TOKEN` ou sem `TELEGRAM_WEBHOOK_SECRET`), `405` (método diferente de `POST`).
+- Nada do update é registrado em log.
 
 - `/start` ou `/denunciar`: categoria (botões) → descrição → localização nativa do Telegram (opcional; fora da bacia é recusada) ou local aproximado em texto → foto (opcional) → protocolo `DEN-AAAA-NNNN`. Registro com `canal=TELEGRAM` pelo mesmo `registrar_denuncia` do site.
 - `/status <protocolo>`: mesma whitelist pública de `GET /api/v1/denuncias/protocolo/<protocolo>/`.

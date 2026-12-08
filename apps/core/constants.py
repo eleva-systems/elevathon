@@ -4,7 +4,7 @@ Este módulo não deve importar apps de domínio.
 """
 
 # Nome provisório da plataforma — ponto único para alteração.
-NOME_PROJETO = "ÁguaClara CM"
+NOME_PROJETO = "Águas Claras"
 
 # Grupos de permissão nativos do Django.
 GRUPO_ADMINISTRADOR = "Administrador"

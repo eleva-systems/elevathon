@@ -365,7 +365,7 @@ export function RiverMap({
                   ? String(zona.coletas.parametro_selecionado.valor)
                   : "—");
               linhasPopup.push(
-                `<div style="font-size:11px;color:#00796b;margin-top:2px">${escapeHtml(meta?.shortLabel ?? zona.coletas.parametro_selecionado.parametro)}: <strong>${escapeHtml(valorExib)}</strong> ${escapeHtml(meta?.unit ?? "")}</div>`,
+                `<div style="font-size:11px;color:#0f766e;margin-top:2px">${escapeHtml(meta?.shortLabel ?? zona.coletas.parametro_selecionado.parametro)}: <strong>${escapeHtml(valorExib)}</strong> ${escapeHtml(meta?.unit ?? "")}</div>`,
               );
             }
             linhasPopup.push(`</div>`);
@@ -408,7 +408,7 @@ export function RiverMap({
         radius: 8,
         color: "#ffffff",
         weight: 2.5,
-        fillColor: "#00695c",
+        fillColor: "#0369a1",
         fillOpacity: 1,
       }).addTo(group);
       map.setView(pos, 13);

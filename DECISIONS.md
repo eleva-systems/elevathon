@@ -96,6 +96,7 @@ Django 5.2.8+ é o LTS vigente com suporte ao Python 3.14; DRF fornece serializa
 
 - Dependências fixadas em `requirements.txt` sem bibliotecas extras fora do escopo (sem `shapely`, GeoJSON, PDF ou bot nesta rodada).
 - `DEFAULT_PERMISSION_CLASSES` configurado como `IsAuthenticated` (default deny); endpoints públicos declaram `AllowAny` explicitamente.
+- Atualização (deploy): SQLite continua no desenvolvimento e nos testes; em produção o banco é PostgreSQL (ver "Deploy no Render").
 
 ## Arquitetura modular de apps e direção de dependências
 
@@ -256,7 +257,7 @@ Reaproveita integralmente as validações, o protocolo e o anonimato do registro
 ### Consequências
 
 - Nova dependência em `requirements.txt`.
-- O bot roda como processo separado do servidor web.
+- O bot roda como processo separado do servidor web em desenvolvimento. Em produção roda por webhook dentro do serviço web (ver "Deploy no Render").
 - Quando o usuário não envia localização, o bot pede o local aproximado em texto, pois `local_descritivo` é obrigatório.
 
 ## Traçado do Rio Ceará-Mirim em GeoJSON estático
@@ -280,6 +281,8 @@ O traçado é dado de referência que não muda com a operação da plataforma; 
 
 - Se o arquivo estiver ausente, o mapa funciona normalmente sem a camada do rio.
 - A atualização do traçado exige substituir o arquivo.
+- Origem do arquivo: da nascente até perto de Taipu, camada WFS `SEMARH:Cursos_Agua` do SIGHMA-RN (Base Hidrográfica Ottocodificada da ANA, versão de 2023, curso `cocursodag` 75718); daí até a foz, o `waterway=river` "Rio Ceará-Mirim" do OpenStreetMap (© contribuidores do OpenStreetMap, licença ODbL), que é o mesmo desenhado no mapa de fundo. O OSM só tem o rio nomeado nesse baixo curso (~75 km); na parte alta ele se afasta em média ~50 m do SIGHMA, por isso a emenda. Simplificação Douglas-Peucker com tolerância de 3 m (1.334 vértices, ~31 KB). A atribuição aparece no mapa a partir da propriedade `fonte`.
+- Os três trechos do `seed_demo` ficam sobre esse traçado, no vértice mais próximo dos pontos de coleta publicados no GeoSIG do IGARN: Barragem de Poço Branco (Montante, município de Poço Branco), Ponte da BR-406 em Taipu (Centro, município de Taipu) e Jusante de Ceará-Mirim/Usina São Francisco (Jusante, município de Ceará-Mirim). Só as posições seguem o IGARN; os valores das coletas continuam demonstrativos.
 
 ## Painel trimestral, série semanal e identidade visual
 
@@ -295,7 +298,7 @@ Ajustes finais de produto para o pitch: alinhar o período padrão à cadência 
 1. Período padrão "Último trimestre (90 dias)" no Painel e no Mapa (atende o CDU-011).
 2. Séries do dashboard agrupadas por semana (segunda-feira, fuso do projeto) quando o período passa de 45 dias (`LIMIAR_DIAS_AGRUPAMENTO_SEMANAL`); a resposta informa `agrupamento_serie`.
 3. Termo "Dashboard" substituído por "Painel da Bacia — Rio Ceará-Mirim" na interface (rota e endpoint inalterados).
-4. Paleta da marca a partir da logo: `#00897A` para ícones e destaques e `#00695C` para texto e botões (contraste ≥ 6:1). Cores de status do semáforo inalteradas.
+4. Identidade visual do pacote "Águas Claras" (nome exibido "Águas Claras"): `#0284C7` para ícones e destaques, `#0369A1` para texto e botões (contraste ~5,9:1) e `#0F766E` como acento teal; o `#0D9488` e o `#0EA5E9` do pacote só em gradientes, por não atingirem 4,5:1 em texto. Cores de status do semáforo e verdes de sucesso inalterados.
 5. Filtro do mapa por uso da água (`?uso=` em `/api/v1/painel/mapa/`), com "Irrigação" usando a regra `hortalica_crua` (Classe 1, mais protetiva).
 
 ### Justificativa
@@ -305,3 +308,33 @@ Mantém a avaliação CONAMA e o semáforo existentes como única fonte de verda
 ### Consequências
 
 - Clientes da API devem considerar `agrupamento_serie` ao rotular a série.
+
+## Deploy no Render
+
+- **Data:** 08/12/2026
+- **Status:** aceita
+
+### Contexto
+
+A plataforma precisa de uma URL pública para o pitch. O padrão da disciplina (gist de deploy Django no Render) usa Blueprint `render.yaml`, `build.sh`, settings divididos, Gunicorn, WhiteNoise, PostgreSQL via `DATABASE_URL` e Cloudinary para mídia. O plano gratuito do Render não tem *background worker*, dorme após 15 minutos sem acesso e tem 512 MB de RAM.
+
+### Decisão
+
+1. Settings divididos em `config/settings/base.py`, `development.py` (padrão do `manage.py` e dos testes, SQLite) e `production.py` (`wsgi.py`/`asgi.py`). Em produção: `SECRET_KEY` obrigatória, `ALLOWED_HOSTS` a partir de `RENDER_EXTERNAL_HOSTNAME`, PostgreSQL via `dj-database-url`, HTTPS com HSTS e cookies seguros.
+2. Um único serviço web serve a API e o React: o `build.sh` gera `frontend/dist`, o WhiteNoise serve esses arquivos (`WHITENOISE_ROOT`) e os estáticos do Django, e uma rota final devolve o `index.html` para as rotas da SPA. Assim sessão e CSRF continuam no mesmo domínio, sem CORS.
+3. Mídia no Cloudinary via `STORAGES["default"]` (`django-cloudinary-storage`), pois o disco do Render é apagado a cada deploy. No Django 5.2 não existem mais `DEFAULT_FILE_STORAGE` e `STATICFILES_STORAGE`.
+4. Bot do Telegram por webhook no próprio serviço (`POST /api/v1/bot/webhook/`, protegido pelo `secret_token`), registrado por `python manage.py bot_webhook` no start. Servidor ASGI (Gunicorn com `UvicornWorker`) e `WEB_CONCURRENCY=1`, porque o estado das conversas fica em memória e o cliente HTTP do bot fica preso ao event loop.
+5. Dependências só do deploy em `requirements_render.txt`. `seed_demo` roda no build só se `SEED_DEMO_ADMIN_PASSWORD` e `SEED_DEMO_TECNICO_PASSWORD` estiverem definidas, para nunca imprimir senha gerada no log. Segredos (`TELEGRAM_BOT_TOKEN`, Cloudinary, senhas do seed) usam `sync: false` e são preenchidos no painel.
+
+### Justificativa
+
+Segue o padrão da disciplina e cabe no plano gratuito: sem worker pago, o webhook acorda o serviço quando chega mensagem. Um só serviço evita CORS e um segundo deploy para o frontend.
+
+### Consequências
+
+- Novos arquivos `render.yaml`, `build.sh` e `requirements_render.txt`; o `build.sh` baixa Node 22 se o ambiente não tiver Node 20+.
+- Comandos locais não precisam mais de `DJANGO_DEBUG=true`.
+- Rodar o bot por polling com o mesmo token apaga o webhook de produção; o desenvolvimento deve usar outro bot ou rodar `bot_webhook` depois.
+- A primeira mensagem ao bot após o serviço dormir pode levar cerca de 1 minuto (o Telegram reenvia o update).
+- O PostgreSQL gratuito do Render expira em 30 dias; o histórico do bot em memória se perde a cada reinício.
+- Testes rodam em SQLite; a suíte também foi validada contra PostgreSQL 16.

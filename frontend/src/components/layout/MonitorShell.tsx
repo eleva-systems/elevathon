@@ -43,7 +43,7 @@ export function MonitorShell({ children }: { children: ReactNode }) {
   const navItemClass = ({ isActive }: { isActive: boolean }) =>
     `group flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
       isActive
-        ? "bg-emerald-50 text-brand-dark"
+        ? "bg-brand-soft text-brand-dark"
         : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
     }`;
 
@@ -55,7 +55,7 @@ export function MonitorShell({ children }: { children: ReactNode }) {
           onClick={() => setMenuAberto(false)}
           className="flex items-center gap-3 px-1.5"
         >
-          <img src="/logo.png" alt="" className="size-10 shrink-0" />
+          <img src="/favicon.svg" alt="" className="size-10 shrink-0" />
           <div className="min-w-0">
             <p className="truncate text-base font-bold tracking-tight text-slate-900">
               {NOME_PLATAFORMA}
@@ -132,7 +132,7 @@ export function MonitorShell({ children }: { children: ReactNode }) {
       </div>
 
       <div className="space-y-3">
-        <div className="rounded-2xl border border-emerald-100 bg-emerald-50/70 p-3.5">
+        <div className="rounded-2xl border border-sky-100 bg-brand-ice p-3.5">
           <div className="flex items-start gap-2">
             <MapPin className="mt-0.5 size-4 shrink-0 text-brand-dark" />
             <div>
@@ -155,7 +155,7 @@ export function MonitorShell({ children }: { children: ReactNode }) {
           {isAutenticado && operador ? (
             <>
               <div className="flex min-w-0 items-center gap-2.5">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-semibold text-brand-dark">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand-dark">
                   {iniciaisNome(operador.nome)}
                 </span>
                 <div className="min-w-0">
@@ -249,15 +249,15 @@ export function MonitorShell({ children }: { children: ReactNode }) {
             {isAutenticado && operador ? (
               <Link
                 to="/administracao"
-                className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-brand-dark"
+                className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-brand-soft px-2.5 py-1 text-xs font-medium text-brand-dark"
               >
-                <span className="size-1.5 rounded-full bg-emerald-600" />
+                <span className="size-1.5 rounded-full bg-brand-teal" />
                 {operador.perfil}
               </Link>
             ) : (
               <Link
                 to="/login"
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:border-emerald-200 hover:text-brand-dark"
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:border-sky-200 hover:text-brand-dark"
               >
                 Acesso equipe
               </Link>

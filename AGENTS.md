@@ -27,7 +27,7 @@ View (DRF + Serializer) → Service → Model
 
 ### Apps e direção de dependências
 
-- `config/`: configurações (`settings.py` via `os.environ`) e roteamento raiz (`urls.py`).
+- `config/`: configurações em `config/settings/` (`base.py` comum; `development.py`, padrão do `manage.py` e dos testes; `production.py`, usado no Render por `wsgi.py`/`asgi.py`), todas via `os.environ`, e roteamento raiz (`urls.py`, que no fim devolve o `index.html` do React para rotas fora de `api/`).
 - `apps/core/`: constantes globais (`NOME_PROJETO`, limites provisórios), permissões compartilhadas (`IsTecnico`, `IsAdministrador`), validadores e managers de soft delete. **Não importa apps de domínio** (única exceção: o management command `seed_demo`).
 - `apps/usuarios/`: `Operador` (`AUTH_USER_MODEL`, login por e-mail), grupos (`Administrador`, `Técnico`), autenticação por sessão e gestão de operadores.
 - `apps/territorio/`: `Municipio` e `ZonaColeta`.
@@ -35,7 +35,7 @@ View (DRF + Serializer) → Service → Model
 - `apps/planilhas/`: importação em 2 passos (preview + confirmação atômica) e exportação `.xlsx`/`.csv`.
 - `apps/denuncias/`: `Denuncia`, `HistoricoStatus`, registro anônimo canal-agnóstico, análise técnica e estatísticas públicas. Pode importar `coletas`, `territorio` e `usuarios`.
 - `apps/painel/`: consultas agregadas somente leitura (sem models) para o Painel da Bacia (endpoint `dashboard`) e o mapa, incluindo série semanal acima de 45 dias e semáforo por uso (`?uso=`). Pode importar `coletas`, `denuncias` e `territorio`.
-- `apps/bot/`: bot do Telegram (`python manage.py bot_telegram`, token em `TELEGRAM_BOT_TOKEN`). Handlers só conduzem a conversa; o registro usa `registrar_denuncia` com `canal=TELEGRAM`. Pode importar `denuncias`, `territorio` e `core`. Nunca persiste nem registra em log identificadores do Telegram.
+- `apps/bot/`: bot do Telegram (token em `TELEGRAM_BOT_TOKEN`; em desenvolvimento por polling com `python manage.py bot_telegram`, em produção por webhook em `POST /api/v1/bot/webhook/`, registrado por `python manage.py bot_webhook`). Handlers só conduzem a conversa; o registro usa `registrar_denuncia` com `canal=TELEGRAM`. Pode importar `denuncias`, `territorio` e `core`. Nunca persiste nem registra em log identificadores do Telegram.
 
 Cada app com lógica organiza seus módulos em pacotes `services/` e `views/`, além de `models.py`, `serializers.py`, `urls.py` e `tests/`.
 
@@ -47,8 +47,8 @@ A interface web é uma SPA em **React 19 + TypeScript + Vite + Tailwind CSS v4**
 - `frontend/src/lib/api.ts`: cliente HTTP centralizado com `credentials: "include"`, obtenção automática de cookie CSRF (`/api/v1/auth/csrf/`) e envio de `X-CSRFToken`.
 - `frontend/src/contexts/AuthContext.tsx`: estado de sessão real (`/api/v1/auth/me/`, `login`, `logout`).
 - `frontend/src/pages/` e `frontend/src/components/`: telas (`DashboardPage` — exibida como "Painel da Bacia — Rio Ceará-Mirim"; na interface nunca usar o termo "Dashboard" —, `MapPage`, `ComplaintsPage`, `LoginPage`, `AdminPage`) e modais/componentes de domínio (`coletas`, `denuncias`, `mapa`, `painel`, `planilhas`, `common`, `layout`, `ui`).
-- `frontend/public/`: `logo.png` (favicon, menu e login) e `geo/rio-ceara-mirim.geojson` (traçado do rio, vértices da nascente à foz).
-- Paleta: tokens `brand*` em `frontend/src/styles/index.css` (cor da logo `#00897A` só para ícones/destaques; texto e botões em `brand-dark` `#00695C`). Cores de status do semáforo não usam os tokens de marca.
+- `frontend/public/`: identidade Águas Claras (`favicon.svg`/`.ico`/`-32x32.png` na aba e no menu, `apple-touch-icon.png`, `android-chrome-*.png`, `site.webmanifest`, `brand/emblema.svg` no login e `brand/og-banner.png` para pré-visualização de links) e `geo/rio-ceara-mirim.geojson` (traçado do rio, vértices da nascente à foz).
+- Paleta: tokens `brand*` em `frontend/src/styles/index.css`, do pacote de identidade Águas Claras (`brand` `#0284C7` só para ícones/destaques; texto e botões em `brand-dark` `#0369A1`; `brand-accent` `#0F766E`; `bg-brand-gradient` céu → teal). Cores de status do semáforo e verdes de sucesso não usam os tokens de marca.
 - Em desenvolvimento, `frontend/vite.config.ts` faz proxy de `/api` e `/media` para `http://127.0.0.1:8000` (sem CORS).
 - Regras permanentes no frontend: nunca introduzir mocks ou dados fictícios; nunca coletar contato/PII em denúncias; nunca exibir coordenadas exatas de denúncias no mapa público; sanitizar strings antes de inserir em HTML de popups do Leaflet.
 
@@ -167,7 +167,8 @@ O uso de Mixins para permissões é **opcional** e deve ser avaliado caso a caso
 - Não remova ou desabilite testes para fazer uma alteração passar.
 - Execute as verificações antes de abrir um Pull Request:
   - Backend: `ruff check .`, `ruff format --check .`, `pytest`
-  - Bot (manual, com token de teste): `DJANGO_DEBUG=true TELEGRAM_BOT_TOKEN=... python manage.py bot_telegram` (em produção, defina `DJANGO_SECRET_KEY` no lugar de `DJANGO_DEBUG`)
+  - Bot (manual, com token de teste): `TELEGRAM_BOT_TOKEN=... python manage.py bot_telegram`. O polling apaga o webhook do mesmo bot: use um bot separado para desenvolvimento, ou rode `python manage.py bot_webhook` depois para religar a produção.
+  - Produção local (opcional): `DJANGO_SETTINGS_MODULE=config.settings.production` com `SECRET_KEY`, `DATABASE_URL`, `DJANGO_ALLOWED_HOSTS=localhost` e `SECURE_SSL_REDIRECT=False`; depois `python manage.py check --deploy` e `python -m gunicorn config.asgi:application -k uvicorn.workers.UvicornWorker`.
   - Frontend (em `frontend/`, requer Node.js 20+): `npm run typecheck`, `npm run build`
 - Prepare o ambiente com `python -m venv .venv`, ative-o e instale as dependências de `requirements.txt` e `requirements-dev.txt`.
 - Ao criar o projeto Django, defina `DJANGO_SETTINGS_MODULE` em `pyproject.toml` para que o `pytest-django` encontre as configurações.

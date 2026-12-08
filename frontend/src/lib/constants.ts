@@ -7,7 +7,7 @@ import type {
   StatusSemaforo,
 } from "@/types/api";
 
-export const NOME_PLATAFORMA = "ÁguaClara CM";
+export const NOME_PLATAFORMA = "Águas Claras";
 export const SUBTITULO_PLATAFORMA = "Bacia do Rio Ceará-Mirim";
 
 // Bbox oficial da Bacia do Rio Ceará-Mirim (Decreto Estadual RN nº 21.779/2010)

@@ -8,7 +8,7 @@ export function RiverArtwork({
   if (variant === "login") {
     return (
       <div
-        className={`relative overflow-hidden rounded-2xl border border-emerald-900/10 bg-[#0b4f4a] text-white ${className}`}
+        className={`relative overflow-hidden rounded-2xl border border-sky-900/10 bg-[#0c4a6e] text-white ${className}`}
       >
         <svg
           viewBox="0 0 600 680"
@@ -19,12 +19,12 @@ export function RiverArtwork({
         >
           <defs>
             <linearGradient id="skyWash" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#00796b" />
-              <stop offset="55%" stopColor="#004d40" />
-              <stop offset="100%" stopColor="#064e3b" />
+              <stop offset="0%" stopColor="#0f766e" />
+              <stop offset="55%" stopColor="#075985" />
+              <stop offset="100%" stopColor="#0c4a6e" />
             </linearGradient>
             <linearGradient id="riverFlow" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#34d399" stopOpacity="0.92" />
+              <stop offset="0%" stopColor="#7dd3fc" stopOpacity="0.92" />
               <stop offset="50%" stopColor="#14b8a6" stopOpacity="0.95" />
               <stop offset="100%" stopColor="#0ea5e9" stopOpacity="0.88" />
             </linearGradient>
@@ -34,12 +34,12 @@ export function RiverArtwork({
           {/* Curvas topográficas suaves da bacia */}
           <path
             d="M0 170 C140 130, 260 220, 420 175 C500 152, 560 165, 600 148 L600 680 L0 680 Z"
-            fill="#00695c"
+            fill="#0369a1"
             opacity="0.48"
           />
           <path
             d="M0 280 C160 230, 310 340, 480 280 C540 258, 575 268, 600 260 L600 680 L0 680 Z"
-            fill="#004d40"
+            fill="#075985"
             opacity="0.65"
           />
           <path
@@ -78,13 +78,13 @@ export function RiverArtwork({
         </svg>
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/75 via-slate-950/35 to-transparent p-7">
-          <p className="text-xs font-medium text-emerald-200">
+          <p className="text-xs font-medium text-sky-200">
             Comitê da Bacia Hidrográfica do Rio Ceará-Mirim
           </p>
           <h2 className="mt-1.5 text-xl font-semibold leading-snug text-white">
             Monitoramento contínuo da água, da nascente à foz.
           </h2>
-          <p className="mt-2 text-xs leading-relaxed text-emerald-50/85">
+          <p className="mt-2 text-xs leading-relaxed text-sky-50/85">
             16 municípios da bacia no RN · Referência técnica CONAMA 357/2005 e transparência
             pública das análises laboratoriais.
           </p>
@@ -107,15 +107,15 @@ export function RiverArtwork({
       >
         <defs>
           <linearGradient id="bannerBg" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#064e3b" />
-            <stop offset="55%" stopColor="#00695c" />
-            <stop offset="100%" stopColor="#00796b" />
+            <stop offset="0%" stopColor="#0c4a6e" />
+            <stop offset="55%" stopColor="#0369a1" />
+            <stop offset="100%" stopColor="#0f766e" />
           </linearGradient>
         </defs>
         <rect width="960" height="220" fill="url(#bannerBg)" />
         <path
           d="M0 155 C210 95, 360 195, 590 132 C730 92, 855 118, 960 94 L960 220 L0 220 Z"
-          fill="#004d40"
+          fill="#075985"
           opacity="0.7"
         />
         <path
