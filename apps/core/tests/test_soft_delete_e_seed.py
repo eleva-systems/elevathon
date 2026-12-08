@@ -1,0 +1,121 @@
+"""Testes de SoftDeleteManager, unicidade entre excluídos e idempotência do seed_demo."""
+
+from django.core.management import call_command
+from django.db import IntegrityError, transaction
+from django.test import TestCase
+from django.utils import timezone
+
+from apps.coletas.models import Coleta, LimiteReferencia
+from apps.denuncias.models import CategoriaDenuncia, Denuncia, HistoricoStatus
+from apps.territorio.models import Municipio, ZonaColeta
+from apps.usuarios.models import Operador
+
+
+class SoftDeleteEUnicidadeTestCase(TestCase):
+    def setUp(self):
+        self.operador = Operador.objects.create_user(
+            email="tec@exemplo.com",
+            nome="Técnico Teste",
+            cpf="11144477735",
+            password="SenhaForte@2026!",
+        )
+        self.municipio = Municipio.objects.create(nome="Ceará-Mirim", uf="RN")
+        self.zona = ZonaColeta.objects.create(
+            municipio=self.municipio,
+            nome="Zona Teste",
+            ordem=1,
+            latitude=-5.63,
+            longitude=-35.42,
+        )
+
+    def test_soft_delete_oculta_no_manager_padrao_e_preserva_fk_historica(self):
+        coleta = Coleta.objects.create(
+            protocolo="COL-0001",
+            zona_coleta=self.zona,
+            responsavel=self.operador,
+            data_hora=timezone.now(),
+        )
+        denuncia = Denuncia.objects.create(
+            protocolo="DEN-2026-0001",
+            categoria=CategoriaDenuncia.OUTRO,
+            descricao="Relato teste",
+            local_descritivo="Trecho teste",
+            zona_coleta=self.zona,
+            coleta_referencia=coleta,
+        )
+
+        self.operador.is_excluido = True
+        self.operador.is_active = False
+        self.operador.save()
+
+        self.assertEqual(Operador.objects.count(), 0)
+        self.assertEqual(Operador.todos_objetos.count(), 1)
+
+        # FK histórica em Coleta continua resolvendo o responsável excluído sem erro
+        coleta_recarregada = Coleta.objects.get(pk=coleta.pk)
+        self.assertEqual(coleta_recarregada.responsavel.nome, "Técnico Teste")
+
+        # Soft delete em Coleta e Denuncia
+        coleta.is_excluido = True
+        coleta.save()
+        self.assertEqual(Coleta.objects.count(), 0)
+        self.assertEqual(Coleta.todos_objetos.count(), 1)
+
+        denuncia_recarregada = Denuncia.objects.get(pk=denuncia.pk)
+        self.assertTrue(denuncia_recarregada.coleta_referencia.is_excluido)
+
+        denuncia.is_excluido = True
+        denuncia.save()
+        self.assertEqual(Denuncia.objects.count(), 0)
+        self.assertEqual(Denuncia.todos_objetos.count(), 1)
+
+    def test_email_e_cpf_unicos_mesmo_entre_excluidos(self):
+        self.operador.is_excluido = True
+        self.operador.save()
+
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                Operador.objects.create_user(
+                    email="tec@exemplo.com",
+                    nome="Duplicado Email",
+                    cpf="52998224725",
+                    password="SenhaForte@2026!",
+                )
+
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                Operador.objects.create_user(
+                    email="outro@exemplo.com",
+                    nome="Duplicado CPF",
+                    cpf="11144477735",
+                    password="SenhaForte@2026!",
+                )
+
+
+class SeedDemoTestCase(TestCase):
+    def test_seed_demo_e_idempotente_e_marca_dados_demonstrativos(self):
+        call_command("seed_demo", verbosity=0)
+
+        self.assertEqual(Operador.objects.count(), 2)
+        self.assertEqual(Municipio.objects.count(), 1)
+        self.assertEqual(ZonaColeta.objects.count(), 3)
+        self.assertEqual(Coleta.objects.count(), 30)
+        self.assertEqual(Denuncia.objects.count(), 6)
+        self.assertGreaterEqual(HistoricoStatus.objects.count(), 6)
+        self.assertEqual(LimiteReferencia.objects.count(), 0)
+
+        municipio = Municipio.objects.first()
+        self.assertIsNone(municipio.codigo_ibge)
+        self.assertTrue(municipio.is_demonstrativo)
+        for zona in ZonaColeta.objects.all():
+            self.assertIsNotNone(zona.latitude)
+            self.assertIsNotNone(zona.longitude)
+        self.assertTrue(all(c.is_demonstrativo for c in Coleta.objects.all()))
+        self.assertTrue(all(d.is_demonstrativo for d in Denuncia.objects.all()))
+
+        # Segunda execução não deve duplicar nada
+        call_command("seed_demo", verbosity=0)
+        self.assertEqual(Operador.objects.count(), 2)
+        self.assertEqual(ZonaColeta.objects.count(), 3)
+        self.assertEqual(Coleta.objects.count(), 30)
+        self.assertEqual(Denuncia.objects.count(), 6)
