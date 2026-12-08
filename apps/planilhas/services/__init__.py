@@ -1,3 +1,4 @@
+from apps.planilhas.services.confirmacao import confirmar_importacao
 from apps.planilhas.services.leitura import (
     COLUNAS_MODELO,
     COLUNAS_OBRIGATORIAS,
@@ -14,6 +15,7 @@ __all__ = [
     "COLUNAS_MODELO",
     "COLUNAS_OBRIGATORIAS",
     "analisar_planilha",
+    "confirmar_importacao",
     "ler_planilha",
     "normalizar_cabecalho",
     "normalizar_chave_texto",
