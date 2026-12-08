@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "apps.coletas",
     "apps.planilhas",
     "apps.denuncias",
+    "apps.painel",
 ]
 
 MIDDLEWARE = [
