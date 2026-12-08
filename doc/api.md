@@ -53,6 +53,8 @@ Documentação de referência dos endpoints do backend Django/DRF da plataforma 
 | Coletas | `POST` | `/api/v1/coletas/` | `IsTecnico` | - |
 | Coletas | `GET` | `/api/v1/coletas/<protocolo>/` | `AllowAny` | - |
 | Coletas | `PUT`, `PATCH`, `DELETE` | `/api/v1/coletas/<protocolo>/` | `IsTecnico` | - |
+| Semáforo | `GET` | `/api/v1/coletas/<protocolo>/semaforo/` | `AllowAny` | - |
+| Semáforo | `GET` | `/api/v1/coletas/zonas/<zona_id>/semaforo/` | `AllowAny` | - |
 | Planilhas | `POST` | `/api/v1/planilhas/importar/previa/` | `IsTecnico` | - |
 | Planilhas | `POST` | `/api/v1/planilhas/importar/confirmar/` | `IsTecnico` | - |
 | Planilhas | `GET` | `/api/v1/planilhas/modelo/` | `IsTecnico` | - |
@@ -68,8 +70,6 @@ Documentação de referência dos endpoints do backend Django/DRF da plataforma 
 | Denúncias (Técnico) | `PATCH` | `/api/v1/denuncias/tecnico/<protocolo>/coletas/` | `IsTecnico` | - |
 | Painel | `GET` | `/api/v1/painel/dashboard/` | `AllowAny` | - |
 | Painel | `GET` | `/api/v1/painel/mapa/` | `AllowAny` | - |
-
-> **Semáforo ("Posso usar essa água?"):** endpoint reservado para inclusão assim que forem fornecidos os limites das Classes 1 e 3 da CONAMA 357/2005.
 
 ---
 
@@ -180,6 +180,46 @@ Documentação de referência dos endpoints do backend Django/DRF da plataforma 
 - **Permissão:** `IsTecnico`
 - **Comportamento:** exclusão lógica (`is_excluido=True`).
 - **Resposta `204`:** sem conteúdo.
+
+### `GET /api/v1/coletas/<protocolo>/semaforo/`
+- **Permissão:** `AllowAny`
+- **Query params:** `uso` (opcional: `banho` | `hortalica_crua` | `pesca` | `dessedentacao`).
+- **Comportamento:** avalia a coleta contra a classe mínima CONAMA 357/2005 de cada uso (`hortalica_crua` = Classe 1; `banho` = Classe 2; `pesca` e `dessedentacao` = Classe 3). Retorna `SEM_DADOS` (nunca `VERDE`) se faltar parâmetro obrigatório do uso, se algum obrigatório for não conclusivo (`<LD`/`<LQ` acima do limite), se `salinidade > 0,5‰` ou se a coleta tiver mais de `90` dias.
+- **Resposta `200` (todos os usos):**
+  ```json
+  {
+    "coleta_protocolo": "COL-0001",
+    "coleta_data_hora": "2026-12-03T09:30:00-03:00",
+    "zona_id": 1,
+    "zona": "Centro",
+    "idade_coleta_dias": 5,
+    "coleta_desatualizada": false,
+    "dias_max_coleta_recente": 90,
+    "aviso": "Avaliação indicativa baseada na CONAMA 357/2005. Não substitui laudo oficial de potabilidade ou balneabilidade.",
+    "usos": [
+      {
+        "uso": "banho",
+        "uso_nome": "Banho e recreação de contato primário",
+        "classe_minima": 2,
+        "status": "VERDE",
+        "motivo": "Dentro dos limites da Classe 2 para banho e recreação de contato primário.",
+        "idade_coleta_dias": 5,
+        "coleta_desatualizada": false,
+        "parametros_obrigatorios_faltantes": [],
+        "parametros_fora_do_limite": [],
+        "parametros_em_atencao": [],
+        "aviso": "Avaliação indicativa baseada na CONAMA 357/2005. Não substitui laudo oficial de potabilidade ou balneabilidade."
+      }
+    ]
+  }
+  ```
+  Quando `?uso=<codigo>` é informado, devolve diretamente o objeto daquele uso.
+
+### `GET /api/v1/coletas/zonas/<zona_id>/semaforo/`
+- **Permissão:** `AllowAny`
+- **Query params:** `uso` (opcional: `banho` | `hortalica_crua` | `pesca` | `dessedentacao`).
+- **Comportamento:** avalia o semáforo usando a coleta ativa mais recente da zona (retornando `SEM_DADOS` se a zona ainda não possuir coleta ativa).
+- **Resposta `200`:** mesma estrutura consolidada com `usos` (lista de 4 usos, ou de 1 uso quando filtrado por `?uso=`).
 
 ---
 
