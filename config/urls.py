@@ -13,6 +13,7 @@ urlpatterns = [
     path("api/v1/", include("apps.territorio.urls")),
     path("api/v1/", include("apps.coletas.urls")),
     path("api/v1/", include("apps.planilhas.urls")),
+    path("api/v1/", include("apps.denuncias.urls")),
 ]
 
 if settings.DEBUG:
