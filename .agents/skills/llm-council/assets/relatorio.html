@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITULO}}</title>
+<!--
+  Template do relatório do Conselho de LLMs.
+
+  Placeholders a substituir:
+  {{TITULO}}, {{DATA}}, {{MODO}}, {{PERGUNTA}}, {{CONTEXTO}}, {{CONFIANCA}},
+  {{CONSELHEIROS}}, {{REVISAO}}, {{CONSENSO}}, {{DIVERGENCIAS}},
+  {{PONTOS_CEGOS}}, {{NAO_AVALIADO}}, {{RECOMENDACAO}}, {{PROXIMO_PASSO}}.
+
+  Escape todo conteúdo dinâmico com HTML entities (&lt; &gt; &amp; &quot;).
+  Mantenha o arquivo autocontido: sem fontes, scripts ou CSS externos.
+  Para o visual, siga também as orientações da skill "unslop".
+-->
+<style>
+  :root {
+    --paper: #f5f4ef;
+    --surface: #fffdf8;
+    --ink: #1d2420;
+    --muted: #5d665f;
+    --line: #d9d6cc;
+    --accent: #0e5f4f;
+    --accent-soft: #e3ede8;
+    --rust: #a34530;
+    --blue: #335f86;
+    --ochre: #966c22;
+    --gray: #626a66;
+    --green: #3f6b3a;
+    --radius: 10px;
+    --shadow: 0 1px 2px rgba(29, 36, 32, 0.06), 0 8px 24px rgba(29, 36, 32, 0.05);
+  }
+
+  * { box-sizing: border-box; }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  .page {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 48px 24px 72px;
+  }
+
+  header.masthead {
+    border-top: 3px solid var(--accent);
+    padding-top: 20px;
+    margin-bottom: 40px;
+  }
+
+  .kicker {
+    margin: 0 0 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: 0.02em;
+  }
+
+  h1 {
+    margin: 0 0 16px;
+    font-size: clamp(28px, 4vw, 40px);
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    font-weight: 700;
+    text-wrap: balance;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .meta strong { color: var(--ink); font-weight: 600; }
+
+  section { margin: 40px 0; }
+
+  h2 {
+    margin: 0 0 16px;
+    font-size: 21px;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+
+  h3 { margin: 0 0 8px; font-size: 16px; }
+
+  p { margin: 0 0 12px; }
+  p:last-child { margin-bottom: 0; }
+
+  .question {
+    margin: 0;
+    padding: 20px 24px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--accent);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    font-size: 18px;
+    line-height: 1.5;
+  }
+
+  .prose {
+    padding: 20px 24px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  .prose ul, .prose ol { margin: 0; padding-left: 22px; }
+  .prose li + li { margin-top: 4px; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 16px;
+  }
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--gray);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+
+  .card[data-role="cetico"] { border-top-color: var(--rust); }
+  .card[data-role="principios"] { border-top-color: var(--blue); }
+  .card[data-role="expansionista"] { border-top-color: var(--ochre); }
+  .card[data-role="forasteiro"] { border-top-color: var(--gray); }
+  .card[data-role="executor"] { border-top-color: var(--green); }
+
+  .card h3 { font-size: 15px; }
+  .card .thesis { font-size: 16px; font-weight: 600; }
+  .card ul { margin: 0; padding-left: 20px; }
+  .card li + li { margin-top: 4px; }
+  .card .foot {
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+
+  th, td {
+    padding: 12px 14px;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--line);
+  }
+
+  th { background: #efede5; font-size: 13px; }
+  tr:last-child td { border-bottom: 0; }
+
+  .score { font-variant-numeric: tabular-nums; font-weight: 700; }
+
+  .synthesis { display: grid; gap: 16px; }
+  .synthesis .panel {
+    padding: 20px 24px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+  .synthesis .panel h3 { color: var(--muted); font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+  .synthesis .panel ul { margin: 0; padding-left: 20px; }
+  .synthesis .panel li + li { margin-top: 6px; }
+
+  .verdict {
+    padding: 28px 28px 24px;
+    background: var(--accent-soft);
+    border: 1px solid #c3d6cc;
+    border-radius: var(--radius);
+  }
+
+  .verdict h2 { margin-bottom: 8px; }
+  .verdict .recommendation { font-size: 18px; line-height: 1.55; }
+
+  .next-step {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid #c3d6cc;
+  }
+
+  .next-step ol { margin: 0; padding-left: 22px; }
+  .next-step li + li { margin-top: 6px; }
+
+  footer {
+    margin-top: 56px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  footer a { color: var(--accent); }
+
+  @media (max-width: 640px) {
+    .page { padding: 32px 16px 48px; }
+    .question, .prose, .verdict, .synthesis .panel { padding: 16px; }
+  }
+
+  @media print {
+    body { background: #fff; }
+    .page { max-width: none; padding: 0; }
+    .card, .prose, .question, .verdict, .synthesis .panel, .table-wrap { box-shadow: none; }
+    section { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <header class="masthead">
+    <p class="kicker">Conselho de LLMs</p>
+    <h1>{{TITULO}}</h1>
+    <ul class="meta">
+      <li><strong>Data:</strong> {{DATA}}</li>
+      <li><strong>Modo:</strong> {{MODO}}</li>
+      <li><strong>Confiança:</strong> {{CONFIANCA}}</li>
+    </ul>
+  </header>
+
+  <section aria-labelledby="pergunta">
+    <h2 id="pergunta">Pergunta submetida</h2>
+    <p class="question">{{PERGUNTA}}</p>
+  </section>
+
+  <section aria-labelledby="contexto">
+    <h2 id="contexto">Contexto considerado</h2>
+    <div class="prose">{{CONTEXTO}}</div>
+  </section>
+
+  <section aria-labelledby="conselheiros">
+    <h2 id="conselheiros">Os cinco conselheiros</h2>
+    <div class="grid">
+      <!--
+        Substitua {{CONSELHEIROS}} por cinco blocos como este, um por papel:
+
+        <article class="card" data-role="cetico">
+          <h3>Cético</h3>
+          <p class="thesis">Tese em uma frase.</p>
+          <ul>
+            <li>Argumento com evidência.</li>
+            <li>Outro argumento.</li>
+          </ul>
+          <p class="foot">Recomendação resumida. <span class="badge">Confiança: alta</span></p>
+        </article>
+
+        data-role aceita: cetico, principios, expansionista, forasteiro, executor.
+      -->
+      {{CONSELHEIROS}}
+    </div>
+  </section>
+
+  <section aria-labelledby="revisao">
+    <h2 id="revisao">Revisão anônima por pares</h2>
+    <div class="table-wrap">
+      <!--
+        Substitua {{REVISAO}} por linhas como:
+
+        <tr>
+          <td><strong>A</strong></td>
+          <td class="score">4</td>
+          <td>Ponto mais forte.</td>
+          <td>Ponto mais fraco ou erro.</td>
+        </tr>
+      -->
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Resposta</th>
+            <th scope="col">Nota</th>
+            <th scope="col">Ponto forte</th>
+            <th scope="col">Ponto fraco</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{REVISAO}}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="sintese">
+    <h2 id="sintese">Síntese do conselho</h2>
+    <div class="synthesis">
+      <div class="panel">
+        <h3>Consenso</h3>
+        {{CONSENSO}}
+      </div>
+      <div class="panel">
+        <h3>Divergências</h3>
+        {{DIVERGENCIAS}}
+      </div>
+      <div class="panel">
+        <h3>Pontos cegos</h3>
+        {{PONTOS_CEGOS}}
+      </div>
+      <div class="panel">
+        <h3>Não foi possível avaliar</h3>
+        {{NAO_AVALIADO}}
+      </div>
+    </div>
+  </section>
+
+  <section class="verdict" aria-labelledby="veredito">
+    <h2 id="veredito">Veredito</h2>
+    <p class="recommendation">{{RECOMENDACAO}}</p>
+    <div class="next-step">
+      <h3>Próximo passo</h3>
+      {{PROXIMO_PASSO}}
+    </div>
+  </section>
+
+  <footer>
+    <p>Relatório gerado pela skill <strong>llm-council</strong>, inspirada no método LLM Council de Andrej Karpathy. Transcrição completa em <a href="transcricao.md">transcricao.md</a>.</p>
+  </footer>
+
+</main>
+</body>
+</html>

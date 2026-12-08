@@ -174,6 +174,7 @@ O uso de Mixins para permissões é **opcional** e deve ser avaliado caso a caso
 - Skills descrevem procedimentos carregados sob demanda; regras permanentes continuam neste arquivo.
 - Skills de terceiros devem manter o crédito e a licença original.
 - Não crie skills para duplicar instruções que já estão neste arquivo.
+- A skill `llm-council` grava os relatórios de conselho em `doc/conselhos/AAAA-MM-DD-<slug>/` (`relatorio.html` e `transcricao.md`). Esses arquivos são registros de análise, não documentação oficial do produto.
 
 ## 13. Atualização contínua deste arquivo (obrigatória)
 
