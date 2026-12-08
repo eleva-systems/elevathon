@@ -65,7 +65,7 @@ if all(_cloudinary.values()):
     _armazenamento_media = "cloudinary_storage.storage.MediaCloudinaryStorage"
 else:
     logging.getLogger(__name__).warning(
-        "Cloudinary não configurado: fotos das denúncias ficam no disco efêmero do Render."
+        "Cloudinary não configurado: fotos dos relatos ficam no disco efêmero do Render."
     )
     _armazenamento_media = "django.core.files.storage.FileSystemStorage"
 

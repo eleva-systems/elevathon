@@ -48,6 +48,17 @@ def registrar_denuncia_bot(
     return denuncia.protocolo
 
 
+# Rótulos no masculino, concordando com "relato" (os choices do model ficam como estão).
+ROTULOS_STATUS_RELATO = {
+    StatusDenuncia.RECEBIDA: "Recebido",
+    StatusDenuncia.EM_ANALISE: "Em análise",
+    StatusDenuncia.ENCAMINHADA: "Encaminhado",
+    StatusDenuncia.RESOLVIDA: "Resolvido",
+    StatusDenuncia.ARQUIVADA: "Arquivado",
+    StatusDenuncia.SEM_MELHORA: "Sem melhora detectada",
+}
+
+
 def formatar_status(protocolo: str) -> str:
     """Monta a resposta do `/status` usando apenas os campos públicos da consulta."""
     dados = consultar_denuncia_por_protocolo(protocolo)
@@ -55,7 +66,7 @@ def formatar_status(protocolo: str) -> str:
         return "Protocolo não encontrado."
 
     categoria = CategoriaDenuncia(dados["categoria"]).label
-    status = StatusDenuncia(dados["status"]).label
+    status = ROTULOS_STATUS_RELATO.get(dados["status"], StatusDenuncia(dados["status"]).label)
     atualizado = timezone.localtime(dados["atualizado_em"]).strftime("%d/%m/%Y %H:%M")
     linhas = [
         f"Protocolo: {dados['protocolo']}",

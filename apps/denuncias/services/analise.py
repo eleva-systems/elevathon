@@ -29,7 +29,7 @@ def alterar_status(
 ) -> Denuncia:
     """Executa uma transição de status validada e registra HistoricoStatus atomicamente."""
     if denuncia.is_excluido:
-        raise ValidationError("Não é possível alterar o status de uma denúncia excluída.")
+        raise ValidationError("Não é possível alterar o status de um relato excluído.")
 
     if autor is None or autor.is_excluido or not autor.is_active:
         raise ValidationError(
@@ -41,7 +41,7 @@ def alterar_status(
 
     status_anterior = denuncia.status
     if novo_status == status_anterior:
-        raise ValidationError({"status": ["A denúncia já se encontra neste status."]})
+        raise ValidationError({"status": ["O relato já se encontra neste status."]})
 
     destinos_validos = TRANSICOES_STATUS_DENUNCIA.get(status_anterior, frozenset())
     if novo_status not in destinos_validos:
@@ -95,7 +95,7 @@ def corrigir_zona_denuncia(
 ) -> Denuncia:
     """Permite ao técnico ajustar a zona de coleta atribuída à denúncia (CDU-008)."""
     if denuncia.is_excluido:
-        raise ValidationError("Não é possível alterar a zona de uma denúncia excluída.")
+        raise ValidationError("Não é possível alterar a zona de um relato excluído.")
 
     denuncia.zona_coleta = zona_coleta
     denuncia.save(update_fields=["zona_coleta", "atualizado_em"])
@@ -106,7 +106,7 @@ def corrigir_zona_denuncia(
 def excluir_denuncia(*, denuncia: Denuncia) -> Denuncia:
     """Realiza soft delete da denúncia, bloqueando reexclusão."""
     if denuncia.is_excluido:
-        raise ValidationError("Esta denúncia já está excluída.")
+        raise ValidationError("Este relato já está excluído.")
 
     denuncia.is_excluido = True
     denuncia.save(update_fields=["is_excluido", "atualizado_em"])

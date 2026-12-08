@@ -113,10 +113,10 @@ export function NewComplaintDialog({
     try {
       const res = await apiDenuncias.registrar(fd);
       setProtocoloGerado(res.protocolo);
-      toast.success(`Denúncia registrada com protocolo ${res.protocolo}.`);
+      toast.success(`Relato registrado com protocolo ${res.protocolo}.`);
       onCreated?.(res.protocolo);
     } catch (err) {
-      toast.error(formatarErroApi(err, "Não foi possível registrar a denúncia."));
+      toast.error(formatarErroApi(err, "Não foi possível registrar o relato."));
     } finally {
       setEnviando(false);
     }
@@ -143,11 +143,11 @@ export function NewComplaintDialog({
     <Dialog
       open={open}
       onOpenChange={handleOpenChange}
-      title={protocoloGerado ? "Denúncia registrada" : "Registrar denúncia ambiental"}
+      title={protocoloGerado ? "Relato registrado" : "Relatar um problema no rio"}
       description={
         protocoloGerado
           ? "Guarde o número de protocolo abaixo para acompanhar o andamento."
-          : "Relato 100% anônimo. Sua denúncia passa por triagem técnica antes de aparecer no feed público."
+          : "Relato 100% anônimo. Ele passa por triagem técnica antes de aparecer no feed público."
       }
       maxWidthClass="max-w-2xl"
     >
@@ -172,7 +172,7 @@ export function NewComplaintDialog({
               </button>
             </div>
             <p className="mt-3 text-xs leading-relaxed text-emerald-900/80">
-              Use este código no campo de consulta por protocolo na página de Denúncias para
+              Use este código no campo de consulta por protocolo na página de Relatos para
               acompanhar cada etapa da análise.
             </p>
           </div>
@@ -367,7 +367,7 @@ export function NewComplaintDialog({
               Cancelar
             </Button>
             <Button type="submit" disabled={enviando}>
-              {enviando ? "Enviando..." : "Enviar denúncia anônima"}
+              {enviando ? "Enviando..." : "Enviar relato anônimo"}
             </Button>
           </div>
         </form>

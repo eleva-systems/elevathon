@@ -339,3 +339,29 @@ Segue o padrão da disciplina e cabe no plano gratuito: sem worker pago, o webho
 - O PostgreSQL gratuito do Render expira em 30 dias; o histórico do bot em memória se perde a cada reinício.
 - Testes rodam em SQLite; a suíte também foi validada contra PostgreSQL 16.
 - `SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"`: o padrão do Django (`same-origin`) não envia `Referer` e o OpenStreetMap bloqueia os tiles do mapa ("Access blocked"). Só a origem do site é enviada, sem caminho.
+
+## Termo "relato" no lugar de "denúncia" na interface
+
+- **Data:** 08/12/2026
+- **Status:** aceita
+
+### Contexto
+
+"Denúncia" soa acusatório e pode afastar moradores e pescadores de enviar informações sobre o rio.
+
+### Decisão
+
+1. Todo texto visível (site, bot do Telegram, mensagens de erro da API, metadados da página) usa "relato"/"relatar", com a concordância no masculino ("relato registrado", status "Recebido", "Resolvido", "Arquivado").
+2. O código interno não muda: app `apps/denuncias`, models, tabelas, rotas `/api/v1/denuncias/` e o prefixo de protocolo `DEN-` continuam iguais.
+3. A rota do React passa a ser `/relatos`; `/denuncias` redireciona para ela. No bot, o comando principal é `/relatar`, e `/denunciar` continua aceito.
+4. Os rótulos de status do bot ficam em `ROTULOS_STATUS_RELATO` (`apps/bot/services/denuncias.py`); os `choices` do model não mudam, para não gerar migração.
+
+### Justificativa
+
+Troca o tom para a comunidade sem risco perto do pitch: nenhuma migração, nenhum contrato de API alterado.
+
+### Consequências
+
+- Documentos técnicos (CDUs, api.md) continuam usando "denúncia" para o conceito de domínio.
+- No BotFather, atualize a lista de comandos (`/setcommands`) para mostrar `/relatar`.
+

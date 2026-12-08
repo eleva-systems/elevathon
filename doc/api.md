@@ -335,7 +335,7 @@ Uso exclusivo do Telegram; não é chamado pelo frontend.
 - **Respostas:** `200` (update aceito; erros internos também respondem `200` para o Telegram não reenviar), `400` (corpo não é um objeto JSON), `403` (segredo ausente ou errado), `404` (bot sem `TELEGRAM_BOT_TOKEN` ou sem `TELEGRAM_WEBHOOK_SECRET`), `405` (método diferente de `POST`).
 - Nada do update é registrado em log.
 
-- `/start` ou `/denunciar`: categoria (botões) → descrição → localização nativa do Telegram (opcional; fora da bacia é recusada) ou local aproximado em texto → foto (opcional) → protocolo `DEN-AAAA-NNNN`. Registro com `canal=TELEGRAM` pelo mesmo `registrar_denuncia` do site.
+- `/start`, `/relatar` ou `/denunciar` (mantido por compatibilidade): categoria (botões) → descrição → localização nativa do Telegram (opcional; fora da bacia é recusada) ou local aproximado em texto → foto (opcional) → protocolo `DEN-AAAA-NNNN`. Registro com `canal=TELEGRAM` pelo mesmo `registrar_denuncia` do site.
 - `/status <protocolo>`: mesma whitelist pública de `GET /api/v1/denuncias/protocolo/<protocolo>/`.
 - `/cancelar`: encerra sem registrar.
 - **Anonimato:** nenhum identificador do Telegram é persistido nem registrado em log; limite de 5 denúncias por conversa por hora, mantido só em memória.

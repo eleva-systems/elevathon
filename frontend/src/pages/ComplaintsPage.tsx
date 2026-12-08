@@ -118,7 +118,7 @@ export function ComplaintsPage() {
       setFeed(res.results);
       setTotalFeed(res.count);
     } catch (err) {
-      toast.error(formatarErroApi(err, "Erro ao carregar feed de denúncias."));
+      toast.error(formatarErroApi(err, "Erro ao carregar feed de relatos."));
     } finally {
       setCarregandoFeed(false);
     }
@@ -197,14 +197,14 @@ export function ComplaintsPage() {
       {/* Cabeçalho */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Denúncias</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Relatos</h1>
           <p className="mt-1 text-sm text-slate-500">
             Sua voz ajuda a proteger a bacia do Rio Ceará-Mirim com anonimato garantido.
           </p>
         </div>
         <Button onClick={() => setNovaAberta(true)}>
           <Plus className="size-4" />
-          Nova denúncia
+          Novo relato
         </Button>
       </div>
 
@@ -291,7 +291,7 @@ export function ComplaintsPage() {
           <div>
             <h3 className="text-sm font-semibold text-slate-900">Transparência do atendimento</h3>
             <p className="mt-0.5 text-xs text-slate-500">
-              Indicadores públicos considerando apenas denúncias triadas pela equipe técnica.
+              Indicadores públicos considerando apenas relatos triados pela equipe técnica.
             </p>
           </div>
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -302,13 +302,13 @@ export function ComplaintsPage() {
               </p>
             </div>
             <div className="rounded-xl bg-slate-50 p-3">
-              <p className="text-[11px] text-slate-500">Encaminhadas</p>
+              <p className="text-[11px] text-slate-500">Encaminhados</p>
               <p className="mt-1 text-lg font-bold tabular-nums text-sky-700">
                 {estatisticas?.totais_por_status?.ENCAMINHADA ?? 0}
               </p>
             </div>
             <div className="rounded-xl bg-slate-50 p-3">
-              <p className="text-[11px] text-slate-500">Resolvidas</p>
+              <p className="text-[11px] text-slate-500">Resolvidos</p>
               <p className="mt-1 text-lg font-bold tabular-nums text-emerald-700">
                 {estatisticas?.totais_por_status?.RESOLVIDA ?? 0}
               </p>
@@ -391,7 +391,7 @@ export function ComplaintsPage() {
               aba === "publico" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600"
             }`}
           >
-            Denúncias da comunidade
+            Relatos da comunidade
           </button>
           {isTecnico && (
             <button
@@ -461,7 +461,7 @@ export function ComplaintsPage() {
           ) : feed.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-10 text-center">
               <p className="text-sm font-medium text-slate-700">
-                Nenhuma denúncia pública encontrada com estes filtros.
+                Nenhum relato público encontrado com estes filtros.
               </p>
               <p className="mt-1 text-xs text-slate-500">
                 Novos relatos aparecem aqui após a triagem da equipe técnica.
@@ -477,7 +477,7 @@ export function ComplaintsPage() {
                   {item.foto ? (
                     <img
                       src={item.foto}
-                      alt={`Registro fotográfico da denúncia ${item.protocolo}`}
+                      alt={`Registro fotográfico do relato ${item.protocolo}`}
                       className="h-44 w-full object-cover"
                     />
                   ) : (
@@ -623,7 +623,7 @@ export function ComplaintsPage() {
                   ) : filaTecnica.length === 0 ? (
                     <tr>
                       <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
-                        Nenhuma denúncia na fila com os filtros selecionados.
+                        Nenhum relato na fila com os filtros selecionados.
                       </td>
                     </tr>
                   ) : (

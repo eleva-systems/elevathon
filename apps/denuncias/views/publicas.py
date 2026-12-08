@@ -87,7 +87,7 @@ class ConsultaProtocoloDenunciaView(APIView):
     def get(self, request, protocolo: str) -> Response:
         resultado = consultar_denuncia_por_protocolo(protocolo)
         if resultado is None:
-            raise ErroNaoEncontrado("Denúncia não encontrada.")
+            raise ErroNaoEncontrado("Relato não encontrado.")
         return Response(resultado, status=status.HTTP_200_OK)
 
 

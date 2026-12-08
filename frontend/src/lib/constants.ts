@@ -309,11 +309,11 @@ export const CATEGORIAS_DENUNCIA_LISTA: Array<{ value: CategoriaDenuncia; label:
 ).map(([value, label]) => ({ value, label }));
 
 export const STATUS_DENUNCIA_LABELS: Record<StatusDenuncia, string> = {
-  RECEBIDA: "Recebida",
+  RECEBIDA: "Recebido",
   EM_ANALISE: "Em análise",
-  ENCAMINHADA: "Encaminhada",
-  RESOLVIDA: "Resolvida",
-  ARQUIVADA: "Arquivada",
+  ENCAMINHADA: "Encaminhado",
+  RESOLVIDA: "Resolvido",
+  ARQUIVADA: "Arquivado",
   SEM_MELHORA: "Sem melhora",
 };
 
