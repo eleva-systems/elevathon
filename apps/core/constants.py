@@ -1,0 +1,31 @@
+"""Constantes globais e parâmetros provisórios da plataforma.
+
+Este módulo não deve importar apps de domínio.
+"""
+
+# Nome provisório da plataforma — ponto único para alteração.
+NOME_PROJETO = "ÁguaClara CM"
+
+# Grupos de permissão nativos do Django.
+GRUPO_ADMINISTRADOR = "Administrador"
+GRUPO_TECNICO = "Técnico"
+
+# Configurações de avaliação de qualidade (CONAMA 357/2005).
+CLASSE_REFERENCIA_PADRAO = 2
+MARGEM_ATENCAO_PADRAO_PERCENTUAL = 20.0
+
+# TODO: confirmar prazo definitivo com a equipe técnica do CBH-CM (provisório: 1 trimestre).
+DIAS_MAX_COLETA_RECENTE = 90
+
+# Bounding box provisória para checagem de sanidade de coordenadas na Bacia do Rio Ceará-Mirim (RN).
+# Não substitui validação por polígono; evita inversão de lat/lng ou erros grosseiros de digitação.
+# TODO: substituir pelos quatro limites oficiais do GeoJSON da bacia.
+# Atenção: BACIA_LNG_MIN (-36.50) pode ficar curta caso Angicos faça parte da bacia.
+BACIA_LAT_MIN = -6.05
+BACIA_LAT_MAX = -5.30
+BACIA_LNG_MIN = -36.50
+BACIA_LNG_MAX = -35.10
+
+# Restrições de upload de imagem das denúncias.
+TAMANHO_MAX_FOTO_BYTES = 5 * 1024 * 1024  # 5 MB
+FORMATOS_FOTO_PERMITIDOS = ("JPEG", "PNG", "WEBP")
