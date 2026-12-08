@@ -1,6 +1,8 @@
 # Modelo de Domínio
 
-Descrição e imagem do diagrama de classes de domínio...
+![Diagrama de Classes de Domínio](imgs/DiagramaDominio.png)
+
+> Arquivo editável no Astah: [elevathon.asta](../arquivo_astah/elevathon.asta).
 
 ## Glossário (sugestão)
 

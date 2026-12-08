@@ -2,7 +2,9 @@
 
 ## 1. Diagrama de Casos de Uso
 
-Imagem...
+![Diagrama de Casos de Uso](imgs/DiagramaCDU.png)
+
+> Arquivo editável no Astah: [elevathon.asta](../arquivo_astah/elevathon.asta).
 
 ## 2. Listagem dos detalhamentos dos casos de uso
 

@@ -8,6 +8,7 @@ Clique em cada um dos links abaixo para acessar o artefato específico.
 1. [Modelo de casos de uso](cdu/cdu.md)
 1. [Modelo de dados](bd/bd.md)
 2. [Diagrama de Classes de Projeto](projeto/projeto.md)
+3. [Projeto Astah (arquivo editável)](arquivo_astah/elevathon.asta)
 
 > [!TIP]
 > As aplicações Django devem ser organizadas em Modelos (*Models*), Visões (*Views*) (com seus Templates) e Serviços (*Services*), conforme orientações detalhadas acessíveis através do seguinte [LINK](./projeto/orientacao.md).
